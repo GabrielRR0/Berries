@@ -9,6 +9,7 @@ import { isGoogleSignInEnabled } from '../../utils/google/googleAuthConfig'
 import { isTurnstileEnabled } from '../../utils/turnstile/turnstileConfig'
 import BaseButton from '../ui/BaseButton.vue'
 import BrandMark from '../ui/BrandMark.vue'
+import InstallAppSlot from '../pwa/InstallAppSlot.vue'
 import GoogleSignInButton from '../ui/GoogleSignInButton.vue'
 import TurnstileWidget from '../ui/TurnstileWidget.vue'
 
@@ -382,6 +383,9 @@ async function onSubmit() {
           </div>
         </Transition>
       </div>
+
+      <!-- Solo en el paso 1: en los demas distrae del flujo de registro. -->
+      <InstallAppSlot :show="step === 1" />
     </div>
   </div>
 </template>
