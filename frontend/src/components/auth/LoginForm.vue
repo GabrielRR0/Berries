@@ -7,6 +7,7 @@ import { isTurnstileEnabled } from '../../utils/turnstile/turnstileConfig'
 import BaseButton from '../ui/BaseButton.vue'
 import BaseCard from '../ui/BaseCard.vue'
 import BrandMark from '../ui/BrandMark.vue'
+import InstallAppSlot from '../pwa/InstallAppSlot.vue'
 import GoogleSignInButton from '../ui/GoogleSignInButton.vue'
 import TurnstileWidget from '../ui/TurnstileWidget.vue'
 
@@ -100,12 +101,16 @@ async function onGoogleCredential(idToken: string) {
         <RouterLink to="/register">Crear cuenta</RouterLink>
       </p>
     </BaseCard>
+
+    <InstallAppSlot class="auth-install" />
   </div>
 </template>
 
 <style scoped>
 .auth-screen {
   display: flex;
+  flex-direction: column;
+  gap: 1rem;
   align-items: center;
   justify-content: center;
   min-height: 100dvh;
@@ -114,6 +119,11 @@ async function onGoogleCredential(idToken: string) {
   background-color: var(--bg);
   background-image: var(--hero-glow);
   background-repeat: no-repeat;
+}
+
+.auth-install {
+  width: 100%;
+  max-width: 23rem;
 }
 
 .auth-card {

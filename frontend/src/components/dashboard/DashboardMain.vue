@@ -7,6 +7,7 @@ import { useGreeting } from '../../composables/auth/useGreeting'
 import { useScrollHeader } from '../../composables/layout/useScrollHeader'
 import { useSectionActive } from '../../composables/navigation/sectionContext'
 import { useOnboardingTour } from '../../composables/onboarding/useOnboardingTour'
+import InstallAppSlot from '../pwa/InstallAppSlot.vue'
 import TopHeader from '../layout/TopHeader.vue'
 import { useTransactionsStore } from '../../stores/transactions.store'
 import { formatMonthName } from '../../utils/formatters/formatDate'
@@ -91,6 +92,7 @@ onUnmounted(closeTour)
       <div class="dashboard-col dashboard-col-primary">
         <BalanceCard class="dashboard-section" data-reveal />
         <QuickActionsGrid class="dashboard-section" data-reveal />
+        <InstallAppSlot class="dashboard-section" />
       </div>
 
       <div class="dashboard-col dashboard-col-secondary">
