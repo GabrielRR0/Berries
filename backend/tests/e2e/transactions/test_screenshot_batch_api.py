@@ -322,7 +322,7 @@ def test_transfer_with_import_key_and_note_is_detected_as_duplicate_and_keeps_th
             "amount": "26.48",
             "converted_amount": "26600",
             "import_key": key,
-            "note": "Orden P2P 22941692196588679168 · Nelasurej",
+            "note": "Orden P2P 20000000000000000001 · Nelasurej",
         },
         headers=_headers(token),
     )
@@ -330,8 +330,74 @@ def test_transfer_with_import_key_and_note_is_detected_as_duplicate_and_keeps_th
     assert response.status_code == 200
     descriptions = sorted(t["description"] for t in client.get("/api/transactions", headers=_headers(token)).json())
     assert descriptions == [
-        "Transferencia a BDV · Orden P2P 22941692196588679168 · Nelasurej",
-        "Transferencia desde Binance · Orden P2P 22941692196588679168 · Nelasurej",
+        "Transferencia a BDV · Orden P2P 20000000000000000001 · Nelasurej",
+        "Transferencia desde Binance · Orden P2P 20000000000000000001 · Nelasurej",
     ]
     duplicates = client.post("/api/transactions/duplicates", json={"keys": [key]}, headers=_headers(token))
     assert duplicates.json() == {"duplicates": [key]}
+
+
+def test_transfer_with_an_already_registered_import_key_is_rejected_and_moves_nothing(client, db):
+    token = _register(client)
+    usdt = _wallet(client, token, "Binance", "USDT")
+    bs = _wallet(client, token, "BDV", "VEF")
+    _fund(db, usdt["id"], "100")
+    payload = {
+        "from_wallet_id": usdt["id"],
+        "to_wallet_id": bs["id"],
+        "amount": "10.94",
+        "fee": "0.06",
+        "converted_amount": "10927.966",
+        "import_key": "f" * 64,
+        # Importacion de archivo: la nota lleva todas las columnas sin campo propio (mas de 200).
+        "note": "Orden P2P 20000000000000000002 · " + "Contraparte: VENDEDOR_UNO · " * 10,
+    }
+
+    first = client.post("/api/wallets/transfer", json=payload, headers=_headers(token))
+    second = client.post("/api/wallets/transfer", json=payload, headers=_headers(token))
+
+    assert first.status_code == 200
+    assert second.status_code == 409
+    assert _balance(db, usdt["id"]) == Decimal("100") - Decimal("11.00")
+    assert _balance(db, bs["id"]) == Decimal("10927.966")
+
+
+def test_bulk_with_an_already_registered_import_key_is_rejected_and_creates_nothing(client, db):
+    token = _register(client)
+    bs = _wallet(client, token, "BDV", "VEF")
+    key = "a1" * 32
+    item = {"wallet_id": bs["id"], "type": "income", "amount": "50", "category": "Sueldo", "import_key": key}
+    client.post("/api/transactions/bulk", json={"items": [item]}, headers=_headers(token))
+
+    other = {"wallet_id": bs["id"], "type": "income", "amount": "7", "category": "Sueldo"}
+    response = client.post("/api/transactions/bulk", json={"items": [other, item]}, headers=_headers(token))
+
+    assert response.status_code == 409
+    assert _balance(db, bs["id"]) == Decimal("50")
+
+
+def test_bulk_of_imported_movements_on_the_same_wallet_keeps_every_balance_change(client, db):
+    token = _register(client)
+    bs = _wallet(client, token, "BDV", "VEF")
+    _fund(db, bs["id"], "100")
+    items = [
+        {"wallet_id": bs["id"], "type": "expense", "amount": "10", "category": "Comida", "import_key": "b1" * 32},
+        {"wallet_id": bs["id"], "type": "expense", "amount": "5", "category": "Comida", "import_key": "b2" * 32},
+        {"wallet_id": bs["id"], "type": "income", "amount": "1", "category": "Sueldo", "import_key": "b3" * 32},
+    ]
+
+    response = client.post("/api/transactions/bulk", json={"items": items}, headers=_headers(token))
+
+    assert response.status_code == 201
+    assert _balance(db, bs["id"]) == Decimal("86")
+
+
+def test_bulk_with_the_same_import_key_twice_is_rejected_and_creates_nothing(client, db):
+    token = _register(client)
+    bs = _wallet(client, token, "BDV", "VEF")
+    item = {"wallet_id": bs["id"], "type": "income", "amount": "50", "category": "Sueldo", "import_key": "c1" * 32}
+
+    response = client.post("/api/transactions/bulk", json={"items": [item, item]}, headers=_headers(token))
+
+    assert response.status_code == 409
+    assert _balance(db, bs["id"]) == Decimal("0")

@@ -7,9 +7,10 @@ from decimal import Decimal
 from sqlalchemy.orm import Session
 
 from app.modules.currency import reference_fields_in_usd
-from app.modules.transactions.errors import TransactionValidationError
+from app.modules.transactions.errors import DuplicateImportError, TransactionValidationError
 from app.modules.transactions.models.transaction_model import Transaction
-from app.modules.transactions.utils.import_key import seal_import_key
+from app.modules.transactions.services.ledger.transaction_read import find_existing_import_keys
+from app.modules.transactions.utils.import_key import lock_user_for_import, seal_import_key
 from app.modules.wallets import Wallet
 
 
@@ -37,9 +38,18 @@ def create_transaction(
     if type not in ("income", "expense"):
         raise TransactionValidationError("type debe ser 'income' o 'expense'")
 
-    wallet = db.get(Wallet, wallet_id)
+    # Con clave de importacion se bloquea el usuario antes de mirar si ya existe: dos
+    # importaciones a la vez del mismo movimiento no pueden pasar las dos el chequeo.
+    if import_key:
+        lock_user_for_import(db, user_id)
+    # Tras el bloqueo se relee la billetera (en un lote ya estaba en memoria desde antes de
+    # bloquear, con un saldo que otra importacion pudo cambiar mientras se esperaba). Esto
+    # ordena las importaciones entre si; un movimiento manual no toma este bloqueo.
+    wallet = db.get(Wallet, wallet_id, populate_existing=bool(import_key))
     if wallet is None or wallet.user_id != user_id:
         raise TransactionValidationError("Billetera no encontrada o no pertenece al usuario")
+    if import_key and find_existing_import_keys(db, user_id, [import_key]):
+        raise DuplicateImportError("Este movimiento ya estaba registrado (se importó antes).")
 
     if type == "expense":
         wallet.balance -= amount

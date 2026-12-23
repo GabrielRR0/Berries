@@ -68,6 +68,12 @@ const router = createRouter({
       meta: { requiresAuth: true, hideTabBar: true },
     },
     {
+      path: '/movimientos/importar',
+      name: 'movimientos-importar',
+      component: () => import('../components/fileImport/FileImportView.vue'),
+      meta: { requiresAuth: true, hideTabBar: true },
+    },
+    {
       path: '/cuentas',
       name: 'cuentas',
       component: () => import('../components/wallets/WalletsMain.vue'),

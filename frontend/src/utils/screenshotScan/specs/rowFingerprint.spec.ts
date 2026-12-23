@@ -46,7 +46,7 @@ describe('rowFingerprint', () => {
   })
 
   it('una orden P2P se identifica por su numero de orden, igual desde la orden y desde el abono enlazado', () => {
-    const orderNumber = '22941692196588679168'
+    const orderNumber = '20000000000000000001'
     const order = makeRow({
       source: 'p2p_order',
       amount: 26600,

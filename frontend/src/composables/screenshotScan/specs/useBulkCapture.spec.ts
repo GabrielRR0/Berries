@@ -450,7 +450,7 @@ describe('useBulkCapture', () => {
       await capture.confirm()
 
       const [first] = vi.mocked(useWalletsStore().transfer).mock.calls.map(([params]) => params)
-      expect(first!.note).toBe('Orden P2P 22941692196588679168 · Nelasurej')
+      expect(first!.note).toBe('Orden P2P 20000000000000000001 · Nelasurej')
       expect(first!.importKey).toMatch(/^[0-9a-f]{64}$/)
     })
   })

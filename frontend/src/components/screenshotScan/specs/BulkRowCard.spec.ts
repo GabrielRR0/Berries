@@ -32,7 +32,7 @@ function p2pOrder(partial: Partial<ScanRow> = {}): ScanRow {
     sentAmount: 26.48,
     fromWalletId: USDT.id,
     toWalletId: BS.id,
-    p2p: { usdt: 26.48, price: 1006.513, orderNumber: '22941692196588679168', counterparty: 'Nelasurej' },
+    p2p: { usdt: 26.48, price: 1006.513, orderNumber: '20000000000000000001', counterparty: 'Nelasurej' },
     ...partial,
   })
 }

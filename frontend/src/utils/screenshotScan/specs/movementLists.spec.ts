@@ -109,15 +109,15 @@ describe('historial de ordenes P2P de Binance', () => {
       direction: 'in',
       occurredOn: '2026-10-08',
       time: '21:55',
-      reference: '22941692196588679168',
+      reference: '20000000000000000001',
     })
     expect(first!.p2p).toEqual({
       usdt: 26.48,
       price: 1006.513,
-      orderNumber: '22941692196588679168',
+      orderNumber: '20000000000000000001',
       counterparty: 'Nelasurej',
     })
-    expect(second!.p2p).toMatchObject({ usdt: 10.15, price: 991.001, counterparty: 'OikonomiaDigital' })
+    expect(second!.p2p).toMatchObject({ usdt: 10.15, price: 991.001, counterparty: 'VendedorTresDigital' })
     expect(second!.time).toBe('19:51')
   })
 
@@ -142,7 +142,7 @@ describe('historial de ordenes P2P de Binance', () => {
 
     expect(first!.p2p!.counterparty).toBe('Nelasurej')
     expect(first!.description).toBe('Binance P2P · Nelasurej')
-    expect(second!.p2p!.counterparty).toBe('OikonomiaDigital')
+    expect(second!.p2p!.counterparty).toBe('VendedorTresDigital')
   })
 
   it('el ano es el actual, o el anterior si la fecha caeria en el futuro', () => {
@@ -161,7 +161,7 @@ describe('enlace de recibidos con ordenes P2P', () => {
     matchP2pOrders([...bank, ...orders])
 
     const received26600 = bank.find((row) => row.amount === 26600)!
-    expect(received26600).toMatchObject({ action: 'transfer', sentAmount: 26.48, linkedOrderNumber: '22941692196588679168' })
+    expect(received26600).toMatchObject({ action: 'transfer', sentAmount: 26.48, linkedOrderNumber: '20000000000000000001' })
     expect(received26600.flags.join(' ')).toContain('26.48 USDT')
 
     const received10000 = bank.find((row) => row.amount === 10000)!

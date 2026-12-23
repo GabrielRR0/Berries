@@ -23,6 +23,7 @@ import LoadingIndicator from '../ui/LoadingIndicator.vue'
 import MonthPager from '../ui/MonthPager.vue'
 import VoiceEntryButton from '../voiceEntry/VoiceEntryButton.vue'
 import CaptureEntryButton from '../screenshotScan/CaptureEntryButton.vue'
+import FileImportEntryButton from '../fileImport/FileImportEntryButton.vue'
 import TransferForm from '../wallets/TransferForm.vue'
 import CategoryBreakdownCard from './CategoryBreakdownCard.vue'
 import CategoryChips from './CategoryChips.vue'
@@ -333,6 +334,7 @@ function goBack() {
           <VoiceEntryButton label="Voz" @created="onDraftCreated" />
           <ReceiptUpload label="Recibo" @created="onDraftCreated" />
           <CaptureEntryButton label="Captura" />
+          <FileImportEntryButton label="Archivo" />
           <button v-press="0.96" type="button" class="new-transaction-trigger" @click="openRegisterPanel">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true">
               <path d="M12 5v14M5 12h14" stroke-linecap="round" />

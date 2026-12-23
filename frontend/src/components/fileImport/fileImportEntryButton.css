@@ -1,0 +1,36 @@
+.capture-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur-sm));
+  -webkit-backdrop-filter: blur(var(--blur-sm));
+  color: var(--text-h);
+  cursor: pointer;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .capture-trigger {
+    background: var(--bg-raised);
+  }
+}
+
+.capture-trigger svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.capture-trigger:hover {
+  opacity: 0.85;
+}
+
+.capture-trigger:active {
+  transform: scale(0.94);
+}

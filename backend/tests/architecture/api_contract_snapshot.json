@@ -9200,7 +9200,7 @@
         "note": {
          "anyOf": [
           {
-           "maxLength": 200,
+           "maxLength": 1000,
            "type": "string"
           },
           {
