@@ -374,9 +374,11 @@ export async function confirmDraftAsTransfer(draftId: string, params: ConfirmDra
   return mapDraft((await response.json()) as DraftWire)
 }
 
-// De los identificadores (hash) de movimientos importados, cuales ya estan registrados. Es una
-// ayuda opcional: si la consulta falla, el registro sigue sin avisar de duplicados.
-export async function checkDuplicates(keys: string[]): Promise<Set<string>> {
+// De los identificadores (hash) de movimientos importados, cuales ya estan registrados. En las
+// capturas es una ayuda opcional: si la consulta falla, el registro sigue sin avisar de
+// duplicados. Con `strict` (importar un archivo, donde la lista decide que se importa) la falla
+// se lanza con su estado, para no presentar todo como nuevo ni perder un 429 que se reintenta.
+export async function checkDuplicates(keys: string[], options: { strict?: boolean } = {}): Promise<Set<string>> {
   if (keys.length === 0) return new Set()
   try {
     const response = await fetch(`${API_BASE_URL}/api/transactions/duplicates`, {
@@ -384,10 +386,18 @@ export async function checkDuplicates(keys: string[]): Promise<Set<string>> {
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ keys }),
     })
-    if (!response.ok) return new Set()
+    if (!response.ok) {
+      if (!options.strict) return new Set()
+      throw new TransactionsApiError(
+        await parseErrorMessage(response, 'No se pudo comprobar qué filas ya estaban registradas.'),
+        response.status,
+      )
+    }
     const body = (await response.json()) as { duplicates: string[] }
     return new Set(body.duplicates)
-  } catch {
-    return new Set()
+  } catch (err) {
+    if (!options.strict) return new Set()
+    if (err instanceof TransactionsApiError) throw err
+    throw new TransactionsApiError('No se pudo comprobar qué filas ya estaban registradas: revisa tu conexión.', 0)
   }
 }

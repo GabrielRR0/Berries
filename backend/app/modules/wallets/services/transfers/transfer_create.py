@@ -4,11 +4,12 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.transactions import Transaction
-from app.modules.transactions import seal_import_key
-from app.modules.wallets.errors import CurrencyMismatchError, InsufficientBalanceError
+from app.modules.transactions import lock_user_for_import, seal_import_key
+from app.modules.wallets.errors import CurrencyMismatchError, DuplicateTransferImportError, InsufficientBalanceError
 from app.modules.wallets.models.wallet_model import Wallet
 from app.modules.wallets.services.transfers.transfer_rates import record_transfer_rate_observation
 from app.modules.wallets.services.wallet_service import get_wallet_owned_by_user
@@ -47,8 +48,17 @@ def execute_transfer(
     sola dejaria un gasto "huerfano" sin la transferencia que lo origino."""
     # get_wallet_owned_by_user valida contra el mismo user_id para ambos wallets, lo que
     # ya garantiza "ambos pertenecen al mismo usuario" (el que hace la petición).
+    # Con clave de importacion se bloquea el usuario antes de leer saldos y mirar si ya existe:
+    # dos importaciones a la vez de la misma orden no pueden pasar las dos el chequeo.
+    if import_key:
+        lock_user_for_import(db, user_id)
     from_wallet = get_wallet_owned_by_user(db, from_wallet_id, user_id)
     to_wallet = get_wallet_owned_by_user(db, to_wallet_id, user_id)
+    sealed_key = seal_import_key(user_id, import_key) if import_key else None
+    if sealed_key and db.scalar(
+        select(Transaction.id).where(Transaction.user_id == user_id, Transaction.import_key == sealed_key).limit(1)
+    ):
+        raise DuplicateTransferImportError("Esta transferencia ya estaba registrada (se importó antes).")
 
     total_debit = amount + fee
     if from_wallet.balance < total_debit:
@@ -83,7 +93,7 @@ def execute_transfer(
             transfer_id=transfer_id,
             # Solo la pata de salida lleva la clave: basta para detectar que la transferencia
             # ya se registro, sin duplicarla en cada fila del ledger.
-            import_key=seal_import_key(user_id, import_key) if import_key else None,
+            import_key=sealed_key,
         )
     )
     db.add(

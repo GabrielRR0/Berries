@@ -29,7 +29,7 @@ function resolveYear(month: number, day: number, today: Date): number {
 
 // Apodo de la contraparte sin el ruido que el OCR agrega junto a el: el icono de chat se
 // lee como un caracter suelto ("Nelasurej O") y la insignia de mensajes sin leer como un
-// numero corto ("OikonomiaDigital 10").
+// numero corto ("VendedorTresDigital 10").
 function cleanCounterparty(raw: string): string | null {
   const tokens = raw
     .replace(/[^\p{L}\p{N}_.\-\s]/gu, ' ')

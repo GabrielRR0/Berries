@@ -17,5 +17,7 @@ class CreateTransferDto(BaseModel):
     occurred_at: datetime | None = None
     # Hash del movimiento importado desde una captura (ver import_key.py) y una nota libre
     # (ej. la orden P2P y la contraparte) que se agrega a la descripcion de la transferencia.
+    # Al importar un archivo la nota lleva todas las columnas que no tienen campo propio,
+    # por eso admite mas texto que una nota de captura.
     import_key: str | None = Field(default=None, min_length=8, max_length=128)
-    note: str | None = Field(default=None, max_length=200)
+    note: str | None = Field(default=None, max_length=1000)

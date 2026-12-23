@@ -14,7 +14,7 @@ function order(direction: 'in' | 'out'): ScanRow {
     description: 'Binance P2P · Nelasurej',
     action: 'transfer',
     sentAmount: 26.48,
-    p2p: { usdt: 26.48, price: 1006.5, orderNumber: '22941692196588679168', counterparty: 'Nelasurej' },
+    p2p: { usdt: 26.48, price: 1006.5, orderNumber: '20000000000000000001', counterparty: 'Nelasurej' },
   })
 }
 

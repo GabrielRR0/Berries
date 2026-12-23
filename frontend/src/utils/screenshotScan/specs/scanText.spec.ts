@@ -30,7 +30,7 @@ Cantidad total 26,48 USDT
 Cantidad liberada 26,42 USDT
 Comisión 0,06 USDT
 Método de pago Pago Movil VES
-N.º de orden 22941692196588679168
+N.º de orden 20000000000000000001
 Hora de creación 2026-10-08 21:55:19
 Apodo del
 comprador Nelasurej ©
@@ -43,7 +43,7 @@ Price Bs1,006.513
 Total quantity 26.48 USDT
 Released quantity 26.42 USDT
 Fee 0.06 USDT
-Order No. 22941692196588679168
+Order No. 20000000000000000001
 Creation time 2026-10-08 21:55:19
 Buyer's nickname Nelasurej
 Completed`
@@ -117,7 +117,7 @@ describe('scanText - Binance P2P', () => {
     expect(scan.fee).toBe(0.06)
     expect(scan.convertedAmount).toBe(26600)
     expect(scan.occurredOn).toBe('2026-10-08')
-    expect(scan.orderNumber).toBe('22941692196588679168')
+    expect(scan.orderNumber).toBe('20000000000000000001')
     expect(scan.counterparty).toBe('Nelasurej')
   })
 

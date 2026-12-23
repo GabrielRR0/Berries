@@ -12,5 +12,11 @@ class TransactionNotFoundError(TransactionValidationError):
     status_code = 404
 
 
+class DuplicateImportError(DomainError):
+    """Un movimiento importado (captura o archivo) cuya clave ya esta registrada."""
+
+    status_code = 409
+
+
 class DraftNotFoundError(DomainError):
     status_code = 404

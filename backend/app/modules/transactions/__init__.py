@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from app.modules.transactions.commands.backfill_reference_amounts import run as backfill_reference_amounts_command
     from app.modules.transactions.contracts.resources import DraftResource
     from app.modules.transactions.controllers import transactions_routers
-    from app.modules.transactions.errors import TransactionValidationError
+    from app.modules.transactions.errors import DuplicateImportError, TransactionValidationError
     from app.modules.transactions.models import Transaction, TransactionDraft
     from app.modules.transactions.services import (
         backfill_reference_amounts,
@@ -23,6 +23,6 @@ if TYPE_CHECKING:
     )
     from app.modules.transactions.services.drafts.entity_parser import extract_currency, parse_transaction_entities
     from app.modules.transactions.services.drafts.full_balance_detector import detect_full_balance_wallet
-    from app.modules.transactions.utils.import_key import seal_import_key
+    from app.modules.transactions.utils.import_key import lock_user_for_import, seal_import_key
 
 __getattr__, __dir__, __all__ = public_api(__name__, __file__)
