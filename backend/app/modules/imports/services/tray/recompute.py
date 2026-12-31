@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.modules.imports.models import ImportItem
 from app.modules.imports.services.matching import Row, cross_match
 from app.modules.imports.services.tray.context import load_context
+from app.modules.imports.services.tray.references import attach_reference
 
 
 # ---------- Tipos ----------
@@ -31,6 +32,7 @@ def _row(item: ImportItem) -> Row:
         import_key=item.import_key, category=item.category, answer_action=item.answer_action,
         answer_wallet_id=item.answer_wallet_id, answer_amount=item.answer_amount,
         answer_category=item.answer_category, keep_anyway=item.keep_anyway,
+        reference=item.reference, reference_out=item.reference, reference_in=item.reference,
     )
 
 
@@ -52,4 +54,6 @@ def recompute(db: Session, user_id: uuid.UUID) -> Tray:
         verdict = verdicts[item.id]
         item.status, item.reason = verdict.status, verdict.reason
         item.matched_item_id = verdict.matched_item_id
+        if verdict.transaction_id and item.reference:
+            attach_reference(db, user_id, verdict.transaction_id, item.reference)
     return Tray(pending, rows)

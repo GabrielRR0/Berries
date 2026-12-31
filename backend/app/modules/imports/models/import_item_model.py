@@ -41,6 +41,8 @@ class ImportItem(Base):
     label: Mapped[str] = mapped_column(EncryptedString, nullable=False)
     detail: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
     category: Mapped[str] = mapped_column(EncryptedString, nullable=False)
+    # Numero del banco o de Binance: pasa a Transaction.external_reference al confirmar.
+    reference: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
     # Huella del navegador (cifrada, para registrar) y su firma del servidor (para buscar).
     client_key: Mapped[str] = mapped_column(EncryptedString, nullable=False)
     import_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)

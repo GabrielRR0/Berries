@@ -36,6 +36,7 @@ class BatchRowDto(BaseModel):
     label: str = Field(min_length=1, max_length=200)
     detail: str | None = Field(default=None, max_length=1000)
     category: str = Field(min_length=1, max_length=80)
+    reference: str | None = Field(default=None, max_length=80)
     import_key: Key
     alternate_keys: list[Key] = Field(default_factory=list, max_length=5)
 

@@ -6,7 +6,7 @@ from app.modules.transactions.contracts.dto.confirm_draft_dto import ConfirmDraf
 from app.modules.transactions.contracts.dto.confirm_draft_transfer_dto import ConfirmDraftTransferDto
 from app.modules.transactions.contracts.dto.create_transaction_dto import CreateTransactionDto
 from app.modules.transactions.contracts.dto.draft_create_item_dto import DraftCreateItemDto
-from app.modules.transactions.contracts.dto.duplicate_check_dto import DuplicateCheckDto
+from app.modules.transactions.contracts.dto.duplicate_check_dto import DuplicateCheckDto, ReferencedMovementDto
 from app.modules.transactions.contracts.dto.update_draft_dto import UpdateDraftDto
 from app.modules.transactions.contracts.dto.update_transaction_dto import UpdateTransactionDto
 
@@ -18,6 +18,7 @@ __all__ = [
     "CreateTransactionDto",
     "DraftCreateItemDto",
     "DuplicateCheckDto",
+    "ReferencedMovementDto",
     "UpdateDraftDto",
     "UpdateTransactionDto",
 ]

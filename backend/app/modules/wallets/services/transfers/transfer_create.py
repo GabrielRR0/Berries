@@ -30,6 +30,8 @@ def execute_transfer(
     commit: bool = True,
     require_balance: bool = True,
     transfer_id: uuid.UUID | None = None,
+    reference_out: str | None = None,
+    reference_in: str | None = None,
 ) -> tuple[Wallet, Wallet]:
     """Debita `from_wallet` y acredita `to_wallet` de forma atómica (un solo commit al
     final) para que un crash a mitad de camino no deje un lado actualizado y el otro no.
@@ -97,6 +99,7 @@ def execute_transfer(
             # Solo la pata de salida lleva la clave: basta para detectar que la transferencia
             # ya se registro, sin duplicarla en cada fila del ledger.
             import_key=sealed_key,
+            external_reference=reference_out,
         )
     )
     db.add(
@@ -110,6 +113,7 @@ def execute_transfer(
             occurred_at=resolved_occurred_at,
             source="transfer",
             transfer_id=transfer_id,
+            external_reference=reference_in,
         )
     )
     if fee > 0:
@@ -124,6 +128,7 @@ def execute_transfer(
                 occurred_at=resolved_occurred_at,
                 source="manual",
                 transfer_id=transfer_id,
+                external_reference=reference_out,
             )
         )
 

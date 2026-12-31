@@ -30,6 +30,7 @@ async def create(payload: CreateTransactionDto, db: DbSession, user: CurrentUser
         occurred_at=payload.occurred_at,
         source=payload.source,
         import_key=payload.import_key,
+        external_reference=payload.external_reference,
     )
     return TransactionResource.model_validate(transaction)
 
@@ -42,7 +43,7 @@ async def create_bulk(payload: BulkCreateTransactionsDto, db: DbSession, user: C
 
 @router.post("/duplicates", response_model=DuplicateCheckResource)
 async def check_duplicates(payload: DuplicateCheckDto, db: DbSession, user: CurrentUser) -> DuplicateCheckResource:
-    return services.check_duplicates(db, user.id, payload.keys)
+    return services.check_duplicates(db, user.id, payload.keys, payload.movements)
 
 
 @router.get("", response_model=list[TransactionResource])

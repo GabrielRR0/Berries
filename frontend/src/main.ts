@@ -3,6 +3,9 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
 import { initAccentTheme } from './composables/theme/useAccentTheme'
+import { useAuthStore } from './stores/auth.store'
+import { recoverFromUpdate } from './utils/appUpdate'
+import { EXPIRED_NOTICE_KEY, watchSession } from './utils/session'
 import '@fontsource-variable/plus-jakarta-sans'
 import './style.css'
 
@@ -30,6 +33,17 @@ initAccentTheme()
 const app = createApp(App)
 
 app.use(createPinia())
+
+// Sesion vencida: se cierra y se carga el login desde cero, sin datos a medias en pantalla.
+watchSession(
+  () => useAuthStore().token,
+  () => {
+    useAuthStore().logout()
+    sessionStorage.setItem(EXPIRED_NOTICE_KEY, '1')
+    window.location.replace('/login')
+  },
+)
+recoverFromUpdate(router)
 app.use(router)
 
 app.mount('#app')

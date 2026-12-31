@@ -16,6 +16,7 @@ export interface TrayRowInput {
   label: string
   detail: string
   category: string
+  reference: string | null
   importKey: string
   alternateKeys: string[]
 }

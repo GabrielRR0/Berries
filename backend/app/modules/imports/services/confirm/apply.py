@@ -18,6 +18,7 @@ def _transfer(db: Session, user_id: uuid.UUID, item: ImportItem, row: Row) -> No
         db, user_id, row.wallet_id, row.counter_wallet_id, row.amount,
         fee=item.fee, converted_amount=row.counter_amount, occurred_at=item.occurred_at,
         import_key=item.client_key, note=item.detail,
+        reference_out=row.reference_out, reference_in=row.reference_in,
         commit=False, require_balance=False, transfer_id=transfer_id,
     )
     item.transfer_id = transfer_id
@@ -27,7 +28,7 @@ def _movement(db: Session, user_id: uuid.UUID, item: ImportItem, row: Row) -> No
     created = create_transaction(
         db, user_id, row.wallet_id, row.kind, row.amount, row.category,
         description=item.detail, occurred_at=item.occurred_at, source="import",
-        commit=False, import_key=item.client_key,
+        commit=False, import_key=item.client_key, external_reference=item.reference,
     )
     item.transaction_id = created.id
 

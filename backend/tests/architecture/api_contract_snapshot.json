@@ -6199,6 +6199,17 @@
             "format": "date",
             "type": "string"
            },
+           "reference": {
+            "anyOf": [
+             {
+              "maxLength": 80,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
            "wallet_id": {
             "anyOf": [
              {
@@ -8626,6 +8637,16 @@
             }
            ]
           },
+          "external_reference": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
           "id": {
            "format": "uuid",
            "type": "string"
@@ -8689,6 +8710,7 @@
           "occurred_at",
           "source",
           "transfer_id",
+          "external_reference",
           "created_at"
          ],
          "type": "object"
@@ -8770,6 +8792,17 @@
          "minLength": 1,
          "type": "string"
         },
+        "external_reference": {
+         "anyOf": [
+          {
+           "maxLength": 80,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
         "import_key": {
          "anyOf": [
           {
@@ -8848,6 +8881,16 @@
            }
           ]
          },
+         "external_reference": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "id": {
           "format": "uuid",
           "type": "string"
@@ -8911,6 +8954,7 @@
          "occurred_at",
          "source",
          "transfer_id",
+         "external_reference",
          "created_at"
         ],
         "type": "object"
@@ -8994,6 +9038,17 @@
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
+           },
+           "external_reference": {
+            "anyOf": [
+             {
+              "maxLength": 80,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
            },
            "import_key": {
             "anyOf": [
@@ -9084,6 +9139,16 @@
             }
            ]
           },
+          "external_reference": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
           "id": {
            "format": "uuid",
            "type": "string"
@@ -9147,6 +9212,7 @@
           "occurred_at",
           "source",
           "transfer_id",
+          "external_reference",
           "created_at"
          ],
          "type": "object"
@@ -10222,6 +10288,16 @@
            }
           ]
          },
+         "external_reference": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "id": {
           "format": "uuid",
           "type": "string"
@@ -10285,6 +10361,7 @@
          "occurred_at",
          "source",
          "transfer_id",
+         "external_reference",
          "created_at"
         ],
         "type": "object"
@@ -10837,6 +10914,48 @@
          },
          "maxItems": 300,
          "type": "array"
+        },
+        "movements": {
+         "items": {
+          "properties": {
+           "amount": {
+            "anyOf": [
+             {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+             },
+             {
+              "type": "string"
+             }
+            ]
+           },
+           "id": {
+            "maxLength": 100,
+            "type": "string"
+           },
+           "reference": {
+            "maxLength": 80,
+            "minLength": 4,
+            "type": "string"
+           },
+           "type": {
+            "enum": [
+             "income",
+             "expense"
+            ],
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "reference",
+           "type",
+           "amount"
+          ],
+          "type": "object"
+         },
+         "maxItems": 300,
+         "type": "array"
         }
        },
        "required": [
@@ -10855,6 +10974,13 @@
        "schema": {
         "properties": {
          "duplicates": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "same_reference": {
+          "default": [],
           "items": {
            "type": "string"
           },
@@ -11073,6 +11199,16 @@
            }
           ]
          },
+         "external_reference": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "id": {
           "format": "uuid",
           "type": "string"
@@ -11136,6 +11272,7 @@
          "occurred_at",
          "source",
          "transfer_id",
+         "external_reference",
          "created_at"
         ],
         "type": "object"
@@ -11660,6 +11797,28 @@
          "anyOf": [
           {
            "format": "date-time",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "reference_in": {
+         "anyOf": [
+          {
+           "maxLength": 80,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "reference_out": {
+         "anyOf": [
+          {
+           "maxLength": 80,
            "type": "string"
           },
           {

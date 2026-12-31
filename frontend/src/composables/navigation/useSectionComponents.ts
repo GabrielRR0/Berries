@@ -37,6 +37,8 @@ export function useSectionComponents(sections: PagerSection[]) {
         const component = (mod as { default?: Component }).default ?? (mod as Component)
         resolved.set(section.name, markRaw(component))
       })
+      // Si fallo, la proxima vez se vuelve a pedir: guardar el fallo dejaria la seccion en negro.
+      promise.catch(() => pending.delete(section.name))
       pending.set(section.name, promise)
     }
     return promise

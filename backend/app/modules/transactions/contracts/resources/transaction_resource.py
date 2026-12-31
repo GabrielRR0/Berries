@@ -26,4 +26,5 @@ class TransactionResource(BaseModel):
     occurred_at: datetime
     source: str
     transfer_id: uuid.UUID | None
+    external_reference: str | None
     created_at: datetime

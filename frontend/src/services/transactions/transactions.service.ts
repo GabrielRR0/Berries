@@ -124,6 +124,7 @@ export async function createTransaction(params: CreateTransactionParams): Promis
   if (params.occurredAt !== undefined) payload.occurred_at = params.occurredAt
   if (params.source !== undefined) payload.source = params.source
   if (params.importKey !== undefined) payload.import_key = params.importKey
+  if (params.externalReference !== undefined) payload.external_reference = params.externalReference
 
   const response = await fetch(`${API_BASE_URL}/api/transactions`, {
     method: 'POST',
@@ -280,6 +281,7 @@ export async function createTransactionsBulk(items: CreateTransactionParams[]): 
       occurred_at: item.occurredAt,
       source: item.source ?? 'screenshot',
       import_key: item.importKey,
+      external_reference: item.externalReference,
     })),
   }
 
@@ -372,6 +374,31 @@ export async function confirmDraftAsTransfer(draftId: string, params: ConfirmDra
   }
 
   return mapDraft((await response.json()) as DraftWire)
+}
+
+export interface ReferencedMovement {
+  id: string
+  reference: string
+  type: 'income' | 'expense'
+  amount: number
+}
+
+// Ids de los movimientos cuyo numero de operacion y monto ya estan registrados. Es una ayuda:
+// sin conexion no marca nada.
+export async function checkSameReference(movements: ReferencedMovement[]): Promise<Set<string>> {
+  if (movements.length === 0) return new Set()
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/transactions/duplicates`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ keys: [], movements }),
+    })
+    if (!response.ok) return new Set()
+    const body = (await response.json()) as { same_reference?: string[] }
+    return new Set(body.same_reference ?? [])
+  } catch {
+    return new Set()
+  }
 }
 
 // De los identificadores (hash) de movimientos importados, cuales ya estan registrados. En las

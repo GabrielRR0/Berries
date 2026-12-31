@@ -69,4 +69,7 @@ class Transaction(Base):
     # Identificador opaco (HMAC, ver transactions/utils/import_key.py) de un movimiento
     # importado desde una captura: permite detectar que ya se registro. NULL en los demas.
     import_key: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    # Numero con el que el banco o Binance identifica la operacion (referencia, numero de
+    # orden). NULL si no vino de un archivo o el archivo no lo trae.
+    external_reference: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
     created_at: Mapped[CreatedAt]

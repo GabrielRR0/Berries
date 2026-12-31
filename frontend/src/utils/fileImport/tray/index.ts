@@ -98,6 +98,7 @@ function trayRow(entry: PlannedRow, input: TrayRowsInput): TrayRowInput[] {
       occurredAt: row.occurredAt!,
       occurredOn: row.occurredOn ?? row.occurredAt!.slice(0, 10),
       label: row.label.slice(0, 200) || 'Movimiento',
+      reference: row.reference?.slice(0, 80) || null,
       importKey: keys.key,
       alternateKeys: keys.alternates.slice(0, 5),
     },

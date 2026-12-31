@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.imports.models import ImportItem, ImportRule, ImportSettings
 from app.modules.imports.services.matching import MatchContext, Registered, Rule
-from app.modules.transactions import Transaction
+from app.modules.transactions import Transaction, find_by_reference
 from app.modules.wallets import list_wallets_for_user
 
 # ---------- Constantes ----------
@@ -44,6 +44,10 @@ def _history(db: Session, user_id: uuid.UUID, items: list[ImportItem]) -> list[R
     last = datetime.combine(max(i.occurred_on for i in items), time.max, timezone.utc) + MARGIN
     query = select(Transaction).where(Transaction.user_id == user_id, Transaction.occurred_at.between(first, last))
     used = _used_by(items)
+    found = {tx.id: tx for tx in db.scalars(query)}
+    # Con numero de operacion se busca en todo el historial, no solo cerca de estas fechas.
+    references = {item.reference for item in items if item.reference}
+    found.update({tx.id: tx for tx in find_by_reference(db, user_id, references)})
     return [
         Registered(
             wallet_id=tx.wallet_id,
@@ -52,8 +56,10 @@ def _history(db: Session, user_id: uuid.UUID, items: list[ImportItem]) -> list[R
             occurred_on=tx.occurred_at.date(),
             is_transfer=tx.transfer_id is not None,
             used_by=frozenset(used.get(tx.transfer_id or tx.id, ())),
+            transaction_id=tx.id,
+            reference=tx.external_reference,
         )
-        for tx in db.scalars(query)
+        for tx in found.values()
     ]
 
 

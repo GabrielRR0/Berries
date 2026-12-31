@@ -26,6 +26,7 @@ def create_transaction(
     source: str = "manual",
     commit: bool = True,
     import_key: str | None = None,
+    external_reference: str | None = None,
 ) -> Transaction:
     """Crea la transacción y aplica su delta de saldo al wallet en la misma unidad de
     trabajo (un solo commit) — expense resta, income suma.
@@ -73,6 +74,7 @@ def create_transaction(
         occurred_at=resolved_occurred_at,
         source=source,
         import_key=seal_import_key(user_id, import_key) if import_key else None,
+        external_reference=external_reference,
     )
     db.add(transaction)
     if commit:

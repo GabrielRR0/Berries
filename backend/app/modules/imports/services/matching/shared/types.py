@@ -30,6 +30,10 @@ class Row:
     answer_amount: Decimal | None = None
     answer_category: str | None = None
     keep_anyway: bool = False
+    # Numero de la operacion en el banco o en Binance, y el de cada lado si es transferencia.
+    reference: str | None = None
+    reference_out: str | None = None
+    reference_in: str | None = None
 
 
 @dataclass
@@ -43,6 +47,8 @@ class Registered:
     is_transfer: bool
     # Archivos cuyas filas NO pueden explicarse con este movimiento (ya salió de una de ellas).
     used_by: frozenset[str] = frozenset()
+    transaction_id: uuid.UUID | None = None
+    reference: str | None = None
 
 
 @dataclass
@@ -74,3 +80,5 @@ class Verdict:
     status: str
     reason: str | None = None
     matched_item_id: uuid.UUID | None = None
+    # La mitad de una transferencia ya guardada que esta fila explica.
+    transaction_id: uuid.UUID | None = None

@@ -13,6 +13,7 @@ vi.mock('../../../services/transactions/transactions.service', () => ({
   createTransactionsBulk: vi.fn(),
   createDraftsBulk: vi.fn(),
   checkDuplicates: vi.fn(),
+  checkSameReference: vi.fn(async () => new Set<string>()),
   listTransactions: vi.fn(),
 }))
 vi.mock('../../../services/categories/categories.service', () => ({

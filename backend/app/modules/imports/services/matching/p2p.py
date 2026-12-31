@@ -36,8 +36,10 @@ def _adopt_bank_side(order: Row, leg: Row) -> None:
     más decimales que el banco, y el saldo quedaría corrido por céntimos)."""
     if leg.kind == "income":
         order.counter_wallet_id, order.counter_amount = leg.wallet_id, leg.amount
+        order.reference_in = leg.reference or order.reference_in
     else:
         order.wallet_id, order.amount = leg.wallet_id, leg.amount
+        order.reference_out = leg.reference or order.reference_out
 
 
 def _pair(order: Row, leg: Row, candidates: int, verdicts: dict[uuid.UUID, Verdict]) -> None:

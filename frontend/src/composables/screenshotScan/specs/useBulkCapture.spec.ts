@@ -3,7 +3,7 @@ import { webcrypto } from 'node:crypto'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recognizeScreenshot } from '../../../services/screenshotScan/screenshot-scan.service'
-import { checkDuplicates, createDraftsBulk, createTransactionsBulk } from '../../../services/transactions/transactions.service'
+import { checkDuplicates, checkSameReference, createDraftsBulk, createTransactionsBulk } from '../../../services/transactions/transactions.service'
 import { useTransactionsStore } from '../../../stores/transactions.store'
 import { useWalletsStore } from '../../../stores/wallets.store'
 import {
@@ -24,6 +24,7 @@ vi.mock('../../../services/transactions/transactions.service', () => ({
   createTransactionsBulk: vi.fn(),
   createDraftsBulk: vi.fn(),
   checkDuplicates: vi.fn(),
+  checkSameReference: vi.fn(async () => new Set<string>()),
 }))
 
 const USDT = { id: 'w-usdt', name: 'Binance', currency: 'USDT', balance: 200, createdAt: '2026-01-01T00:00:00Z' }
@@ -410,6 +411,16 @@ describe('useBulkCapture', () => {
       capture.updateRow(duplicate.id, { action: duplicate.direction === 'in' ? 'income' : 'expense', category: 'Mercado' })
 
       expect(capture.visibleRows.value.find((row) => row.id === duplicate.id)!.action).not.toBe('skip')
+    })
+
+    it('lo que ya esta registrado con el mismo numero de operacion queda sin registrar', async () => {
+      vi.mocked(recognizeScreenshot).mockResolvedValue(p2pLayout)
+      vi.mocked(checkSameReference).mockImplementationOnce(async (movements) => new Set([movements[0]!.id]))
+      const capture = useBulkCapture(BS.id)
+
+      await capture.addImages([image('binance.png')])
+
+      expect(capture.visibleRows.value.filter((row) => row.duplicate && row.action === 'skip')).toHaveLength(1)
     })
 
     it('si la consulta de duplicados no responde, todo sigue funcionando', async () => {

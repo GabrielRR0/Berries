@@ -18,3 +18,5 @@ class CreateTransactionDto(BaseModel):
     # Hash del movimiento importado desde una captura (ver import_key.py): permite no
     # registrarlo dos veces. Opcional.
     import_key: str | None = Field(default=None, min_length=8, max_length=128)
+    # Referencia del banco o numero de orden que muestra la captura.
+    external_reference: str | None = Field(default=None, max_length=80)

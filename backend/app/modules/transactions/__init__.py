@@ -19,6 +19,7 @@ if TYPE_CHECKING:
         create_transaction,
         create_transactions_bulk,
         delete_transaction,
+        find_by_reference,
         find_existing_import_keys,
         list_transactions_for_user,
         warm_reference_rates,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
 import SectionPager from './components/layout/SectionPager.vue'
 import QuickRegisterHost from './components/quickRegister/QuickRegisterHost.vue'
@@ -9,10 +9,13 @@ import { useOnlineStatus } from './composables/connectivity/useOnlineStatus'
 import { isAnySheetOpen } from './composables/layout/useSheetPresence'
 import { useLooseRouteSwipe } from './composables/navigation/useLooseRouteSwipe'
 import { usePageTransitionName } from './composables/navigation/usePageTransition'
+import { useToast } from './composables/toast/useToast'
 import { useAuthStore } from './stores/auth.store'
 import { useOfflineQueueStore } from './stores/offlineQueue.store'
+import { EXPIRED_NOTICE_KEY } from './utils/session'
 
 const authStore = useAuthStore()
+const { showToast } = useToast()
 const offlineQueue = useOfflineQueueStore()
 const route = useRoute()
 const transitionName = usePageTransitionName()
@@ -51,6 +54,22 @@ useLooseRouteSwipe(
   looseViewportRef,
   () => Boolean(route.meta.requiresAuth) && !isSectionRoute.value && !isAnySheetOpen.value,
 )
+
+// Al volver a la app despues de un rato se pregunta al servidor si la sesion sigue: si vencio,
+// se va al login antes de que el usuario toque nada.
+function checkSession() {
+  if (document.visibilityState === 'visible' && authStore.token && isOnline.value) {
+    authStore.fetchMe().catch(() => {})
+  }
+}
+onMounted(() => document.addEventListener('visibilitychange', checkSession))
+onUnmounted(() => document.removeEventListener('visibilitychange', checkSession))
+
+onMounted(() => {
+  if (!sessionStorage.getItem(EXPIRED_NOTICE_KEY)) return
+  sessionStorage.removeItem(EXPIRED_NOTICE_KEY)
+  showToast('Tu sesión terminó. Vuelve a entrar para seguir.', 'info')
+})
 
 // Repuebla "user" al recargar la pagina cuando ya hay un token persistido
 // (ver stores/auth.store.ts) - sin esto, TopHeader no tendria iniciales de

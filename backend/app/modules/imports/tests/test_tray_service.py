@@ -12,7 +12,7 @@ from app.modules.imports.contracts.dto import AnswerItemsDto, CreateBatchDto
 from app.modules.imports.errors import ImportNotFoundError
 from app.modules.imports.models import ImportItem
 from app.modules.imports.utils.account_data import delete_imports_of_user
-from app.modules.transactions import Transaction
+from app.modules.transactions import Transaction, create_transaction
 from app.modules.wallets import InsufficientBalanceError, create_wallet
 
 DAY = date(2026, 11, 5)
@@ -97,6 +97,56 @@ def test_the_bank_file_arriving_after_saving_the_sale_is_not_repeated(db):
     tray = services.add_batch(db, user.id, _bank_batch(wallets)).tray
 
     assert sorted(i.status for i in tray.items) == ["ready", "registered"]
+
+
+def _references(db):
+    rows = db.scalars(select(Transaction))
+    return sorted((tx.type, tx.external_reference or "") for tx in rows)
+
+
+@pytest.mark.parametrize("bank_first", [False, True])
+def test_each_side_of_the_transfer_keeps_the_number_of_its_own_file(db, bank_first):
+    user = _user(db)
+    wallets = _wallets(db, user)
+    sale, bank = _sale_batch(wallets), _bank_batch(wallets)
+    sale.rows[0].reference = "ORDEN-1"
+    bank.rows[0].reference, bank.rows[1].reference = "BANCO-9", "BANCO-10"
+    for batch in (bank, sale) if bank_first else (sale, bank):
+        services.add_batch(db, user.id, batch)
+    services.confirm_ready(db, user.id)
+
+    assert _references(db) == [("expense", "BANCO-10"), ("expense", "ORDEN-1"), ("income", "BANCO-9")]
+
+
+def test_the_bank_number_is_added_to_a_sale_that_was_already_saved(db):
+    user = _user(db)
+    wallets = _wallets(db, user)
+    sale, bank = _sale_batch(wallets), _bank_batch(wallets)
+    sale.rows[0].reference, bank.rows[0].reference = "ORDEN-1", "BANCO-9"
+    services.add_batch(db, user.id, sale)
+    services.confirm_ready(db, user.id)
+    assert _references(db) == [("expense", "ORDEN-1"), ("income", "ORDEN-1")]
+
+    services.add_batch(db, user.id, bank)
+
+    assert _references(db) == [("expense", "ORDEN-1"), ("income", "BANCO-9")]
+
+
+@pytest.mark.parametrize("months_later, status", [(0, "registered"), (3, "possible_duplicate")])
+def test_the_operation_number_finds_a_movement_already_in_the_history(db, months_later, status):
+    user = _user(db)
+    wallets = _wallets(db, user)
+    moment = datetime(2026, 11 - months_later, 5, 12, tzinfo=timezone.utc)
+    create_transaction(
+        db, user.id, wallets["bdv"].id, "income", Decimal("1000"), "Otros",
+        occurred_at=moment, external_reference="BANCO-9",
+    )
+    bank = _bank_batch(wallets)
+    bank.rows[0].reference = "BANCO-9"
+
+    result = services.add_batch(db, user.id, bank)
+
+    assert _statuses(result.tray) == sorted([status, "ready"])
 
 
 def test_undo_returns_the_balances_and_leaves_the_rows_pending(db):
