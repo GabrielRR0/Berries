@@ -6,7 +6,7 @@ import ImportDropzone from './ImportDropzone.vue'
 
 // Paso 3: subir el archivo del banco elegido, con la forma de conseguirlo a la vista.
 defineProps<{ bank: BankOption; reading: boolean; fileName: string }>()
-defineEmits<{ file: [file: File]; changeBank: [] }>()
+defineEmits<{ files: [files: File[]]; changeBank: [] }>()
 </script>
 
 <template>
@@ -17,7 +17,7 @@ defineEmits<{ file: [file: File]; changeBank: [] }>()
       <p class="step-text">{{ fileName }}</p>
     </div>
     <template v-else>
-      <ImportDropzone @file="$emit('file', $event)" />
+      <ImportDropzone @files="$emit('files', $event)" />
       <section class="step-card">
         <h3 class="upload-help-title">¿Cómo lo consigo?</h3>
         <ol class="upload-help-list">

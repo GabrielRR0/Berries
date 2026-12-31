@@ -5,7 +5,6 @@ import type { Wallet } from '../../../../../services/wallets/interfaces/wallets.
 import { pickWallet } from '../../../../screenshotScan/pickWallet'
 import { normalizeForMatch } from '../../../../screenshotScan/textLines'
 import type { ImportRow, ParsedImport } from '../../../shared/types'
-import type { ImportGroupId } from '../../../shared/types'
 import { NO_CURRENCY } from './constants'
 import type { P2pWallets, WalletChoice } from '../../shared/types'
 
@@ -25,10 +24,10 @@ function currenciesOfRow(row: ImportRow, wallets: Wallet[]): (string | null)[] {
 }
 
 // Monedas para las que el usuario tiene que elegir billetera (las de las filas que se importan).
-export function currenciesInUse(parsed: ParsedImport, wallets: Wallet[], excluded: ReadonlySet<ImportGroupId> = new Set()): string[] {
+export function currenciesInUse(parsed: ParsedImport, wallets: Wallet[]): string[] {
   const keys = new Set<string>()
   for (const row of parsed.rows) {
-    if (row.skipReason || excluded.has(row.group)) continue
+    if (row.skipReason) continue
     for (const currency of currenciesOfRow(row, wallets)) if (currency) keys.add(currency)
   }
   // USDT primero (es la billetera de Binance), luego el resto en orden alfabetico.
@@ -60,10 +59,4 @@ export function defaultP2pWallets(wallets: Wallet[], current: Partial<P2pWallets
     sellTo: valid(current.sellTo) || pickWallet(wallets, 'VEF'),
     buyFrom: valid(current.buyFrom) || pickWallet(wallets, 'USD', ['zinli']),
   }
-}
-
-// Que lados de orden P2P sin moneda local trae el archivo (para mostrar solo esa configuracion).
-export function p2pSidesInUse(parsed: ParsedImport, excluded: ReadonlySet<ImportGroupId> = new Set()): { sell: boolean; buy: boolean } {
-  const rows = parsed.rows.filter((row) => row.p2pSide && !row.skipReason && !excluded.has(row.group))
-  return { sell: rows.some((row) => row.p2pSide === 'sell'), buy: rows.some((row) => row.p2pSide === 'buy') }
 }

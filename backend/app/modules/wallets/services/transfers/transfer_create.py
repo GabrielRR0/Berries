@@ -27,6 +27,9 @@ def execute_transfer(
     occurred_at: datetime | None = None,
     import_key: str | None = None,
     note: str | None = None,
+    commit: bool = True,
+    require_balance: bool = True,
+    transfer_id: uuid.UUID | None = None,
 ) -> tuple[Wallet, Wallet]:
     """Debita `from_wallet` y acredita `to_wallet` de forma atómica (un solo commit al
     final) para que un crash a mitad de camino no deje un lado actualizado y el otro no.
@@ -61,7 +64,7 @@ def execute_transfer(
         raise DuplicateTransferImportError("Esta transferencia ya estaba registrada (se importó antes).")
 
     total_debit = amount + fee
-    if from_wallet.balance < total_debit:
+    if require_balance and from_wallet.balance < total_debit:
         raise InsufficientBalanceError("Saldo insuficiente para esta transferencia")
 
     if from_wallet.currency == to_wallet.currency:
@@ -76,7 +79,7 @@ def execute_transfer(
     from_wallet.balance -= total_debit
     to_wallet.balance += credit_amount
 
-    transfer_id = uuid.uuid4()
+    transfer_id = transfer_id or uuid.uuid4()
     # Pedido explicito del usuario: poder elegir la fecha de una transferencia
     # (backdatearla), no solo "ahora" - mismo criterio que create_transaction.
     resolved_occurred_at = occurred_at or datetime.now(timezone.utc)
@@ -129,6 +132,11 @@ def execute_transfer(
             db, transfer_id, from_wallet, to_wallet, amount, credit_amount, resolved_occurred_at
         )
 
+    # commit=False: quien guarda varias a la vez (importaciones) hace un solo commit al final, y
+    # con require_balance=False comprueba los saldos el mismo al terminar el tramo.
+    if not commit:
+        db.flush()
+        return from_wallet, to_wallet
     db.commit()
     db.refresh(from_wallet)
     db.refresh(to_wallet)

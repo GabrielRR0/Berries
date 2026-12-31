@@ -24,6 +24,14 @@ watch(isOnline, (online) => {
   if (online) offlineQueue.syncAll().catch(() => {})
 })
 
+// Al cerrar sesion se sacan de la cola los archivos sin enviar: no son de quien entre despues.
+watch(
+  () => authStore.isAuthenticated,
+  (authenticated) => {
+    if (!authenticated) offlineQueue.discardImports()
+  },
+)
+
 // BottomTabBar vive UNA sola vez aca (position:fixed, fuera del paginador) -
 // queda quieta mientras las secciones se deslizan por debajo.
 const showChrome = computed(() => Boolean(route.meta.requiresAuth) && !route.meta.hideTabBar)

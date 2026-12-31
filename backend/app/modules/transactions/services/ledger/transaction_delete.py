@@ -22,7 +22,7 @@ def _reverse_and_delete(db: Session, transaction: Transaction) -> None:
     db.delete(transaction)
 
 
-def delete_transaction(db: Session, transaction_id: uuid.UUID, user_id: uuid.UUID) -> None:
+def delete_transaction(db: Session, transaction_id: uuid.UUID, user_id: uuid.UUID, commit: bool = True) -> None:
     """Revierte el delta de saldo aplicado al crear la transacción antes de borrarla.
 
     Si la transacción viene de una transferencia (`transfer_id` no nulo, ver
@@ -51,4 +51,5 @@ def delete_transaction(db: Session, transaction_id: uuid.UUID, user_id: uuid.UUI
     else:
         _reverse_and_delete(db, transaction)
 
-    db.commit()
+    if commit:
+        db.commit()

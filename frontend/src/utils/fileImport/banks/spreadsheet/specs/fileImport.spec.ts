@@ -5,7 +5,6 @@ import { parseCsv } from '../../../reading/sandbox/page/host/table/csv'
 import { UnknownFormatError } from '../../shared/errors'
 import { parseImportTable } from '..'
 import { currenciesInUse, defaultP2pWallets, defaultWalletChoice, importDetail, importFingerprint, planImport } from '../../../plan/importPlan'
-import { summarizePlan } from '../../../plan/shared/importSummary'
 import { ImportFileError } from '../../../reading/shared/errors'
 import { readTableFile } from '../../../reading'
 import { readXlsxRows } from '../../../reading/sandbox/page/host/table/xlsx'
@@ -174,7 +173,7 @@ describe('plan de importacion', () => {
     const parsed = await parseBinance([SELL])
     const planned = plan(parsed, { registered: new Set([parsed.rows[0]!.id]) })
     expect(planned[0]!.skipReason).toMatch(/ya estaba registrada en Berry/)
-    expect(summarizePlan(planned)).toMatchObject({ toImport: 0, skipped: 1, duplicates: 1 })
+    expect(planned[0]).toMatchObject({ operation: null, duplicate: true })
   })
 
   it('sin billetera para una moneda la fila se salta y lo dice', async () => {
@@ -189,15 +188,6 @@ describe('plan de importacion', () => {
     expect(planned.map((entry) => entry.row.line)).toEqual([11, 12])
     expect(planned[0]!.warning).toMatch(/Saldo insuficiente: a esta altura Binance tendría 5\.00 USDT/)
     expect(planned[1]!.warning).toBeNull()
-  })
-
-  it('resume cuanto se vende y a que precio promedio', async () => {
-    const summary = summarizePlan(plan(await parseBinance([SELL, BUY, CANCELLED])))
-    expect(summary).toMatchObject({ total: 3, toImport: 2, skipped: 1, firstDate: '2026-11-05', lastDate: '2026-11-06' })
-    const sell = summary.flows.find((flow) => flow.from === 'USDT')!
-    expect(sell.averagePrice).toBeCloseTo(998.9, 3)
-    const buy = summary.flows.find((flow) => flow.to === 'USDT')!
-    expect(buy.averagePrice).toBeCloseTo(150 / 148.14, 6)
   })
 
   it('recorta un detalle muy largo sin perder la marca de importacion', () => {
@@ -360,7 +350,6 @@ describe('historial de transacciones de Binance', () => {
     const planned = plan(parsed)
     expect(planned[0]!.operation).not.toBeNull()
     expect(planned[0]!.notice).toMatch(/no reconocida: se registra como ingreso/)
-    expect(summarizePlan(planned).notices).toBe(1)
   })
 
   it('reconoce el export en ingles (hora en UTC)', () => {

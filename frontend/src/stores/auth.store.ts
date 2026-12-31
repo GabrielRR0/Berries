@@ -10,7 +10,7 @@ import {
   registerUser,
 } from '../services/auth/auth.service'
 import type { AuthUser, WalletSeed } from '../services/auth/interfaces/auth.interface'
-import { clearImportDraft } from '../utils/importDraft'
+import { clearAllOutbox } from '../utils/importOutbox'
 
 // A diferencia de otros dominios (wallets, transactions, ...), que tendran
 // composables/<dominio>/useX.ts envolviendo services/<dominio>/x.service.ts,
@@ -86,8 +86,8 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = null
     user.value = null
     localStorage.removeItem(TOKEN_STORAGE_KEY)
-    // El borrador de una importacion no debe quedarle a quien entre despues en este dispositivo.
-    clearImportDraft()
+    // Un archivo que no se llego a enviar no debe quedar en este dispositivo.
+    clearAllOutbox()
   }
 
   // Baja de cuenta autoservicio (pedido explicito del usuario: "no dejar rastro de mi

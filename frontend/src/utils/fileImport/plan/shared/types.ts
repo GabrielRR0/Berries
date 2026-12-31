@@ -2,7 +2,6 @@
 import type { CreateTransactionParams } from '../../../../services/transactions/interfaces/transactions.interface'
 import type { TransferParams, Wallet } from '../../../../services/wallets/interfaces/wallets.interface'
 import type { ImportRow, ParsedImport } from '../../shared/types'
-import type { ImportGroupId } from '../../shared/types'
 
 // ---------- Interfaces y tipos ----------
 // Moneda -> id de la billetera elegida.
@@ -63,8 +62,6 @@ export interface PlanInput {
   p2pWallets?: P2pWallets
   // id de fila -> monto escrito a mano del otro lado de una orden P2P.
   manualAmounts?: ReadonlyMap<string, number>
-  // Tipos de movimiento desactivados en "Qué importar".
-  excluded?: ReadonlySet<ImportGroupId>
 }
 
 // Lo que se comparte al planear cada fila.

@@ -8,6 +8,7 @@ from app.routes import (
     debts_routes,
     goals_routes,
     health_routes,
+    imports_routes,
     receipt_scanner_routes,
     transactions_routes,
     voice_entry_routes,
@@ -30,5 +31,6 @@ for routes in (
     voice_entry_routes,
     receipt_scanner_routes,
     health_routes,
+    imports_routes,
 ):
     routes.register(api_router)

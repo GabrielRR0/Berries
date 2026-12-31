@@ -37,7 +37,7 @@ export function planImport(input: PlanInput): PlannedRow[] {
 }
 
 // ---------- Lo que se usa desde fuera ----------
-export { IMPORT_SOURCE, MAX_DETAIL_LENGTH, NO_CURRENCY } from './shared/constants'
+export { NO_CURRENCY } from './shared/constants'
 export { importDetail, importSource } from './shared/detail'
 export { importFingerprint } from './shared/fingerprint'
-export { currenciesInUse, defaultP2pWallets, defaultWalletChoice, p2pSidesInUse } from './shared/wallets'
+export { currenciesInUse, defaultP2pWallets, defaultWalletChoice } from './shared/wallets'

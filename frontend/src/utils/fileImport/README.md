@@ -6,8 +6,9 @@ Entrada: [index.ts](index.ts). Desde fuera se importa solo desde ahí.
 
 1. `openImportFile(file)` comprueba el archivo y lo lee aislado (`reading/`).
 2. El mismo paso reconoce el banco y lo interpreta (`banks/`).
-3. `planImport(...)` decide qué se registra, con qué billetera y qué se salta (`plan/`).
-4. `composables/fileImport/useFileImport/` pide la confirmación y registra en el servidor.
+3. `buildTrayRows(...)` arma las filas de la bandeja (`tray/`, sobre el plan de `plan/`).
+4. `composables/fileImport/useFileImport/` las envía. El cruce y el registro son del servidor
+   (`backend/app/modules/imports`).
 
 ## Árbol
 
@@ -19,8 +20,9 @@ reading/                 comprobar el archivo y leerlo aislado
 banks/                   interpretar lo leído
   pdf/                   bdv/, zinli/
   spreadsheet/           binance/, generic/
-plan/                    qué se registra
+plan/                    qué movimiento sale de cada fila
   importPlan/
+tray/                    filas para la bandeja del servidor
 ```
 
 ## Reglas de las carpetas

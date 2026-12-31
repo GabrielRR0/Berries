@@ -19,7 +19,9 @@ if TYPE_CHECKING:
         create_transaction,
         create_transactions_bulk,
         delete_transaction,
+        find_existing_import_keys,
         list_transactions_for_user,
+        warm_reference_rates,
     )
     from app.modules.transactions.services.drafts.entity_parser import extract_currency, parse_transaction_entities
     from app.modules.transactions.services.drafts.full_balance_detector import detect_full_balance_wallet

@@ -1,0 +1,28 @@
+.tray-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tray-row-label {
+  font-size: 0.875rem;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+
+.tray-row-amount {
+  font-size: 0.875rem;
+  color: var(--text-h);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tray-row-meta {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+

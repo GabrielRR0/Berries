@@ -3,7 +3,6 @@
 // ---------- Importaciones ----------
 import { MAX_IMPORT_AMOUNT } from '../../shared/limits'
 import type { ImportRow } from '../../shared/types'
-import { excludedReason } from '../shared/importGroups'
 import { isOrderNumber } from './shared/fingerprint'
 import { skippedRow } from './shared/results'
 import type { PlanContext, PlannedRow } from '../shared/types'
@@ -46,7 +45,6 @@ export function earlySkip(row: ImportRow, context: PlanContext): PlannedRow | nu
   const duplicate = duplicateReason(row, context)
   if (duplicate) return skippedRow(row, duplicate, true)
   if (row.skipReason) return skippedRow(row, row.skipReason)
-  if (context.input.excluded?.has(row.group)) return skippedRow(row, excludedReason(row.group))
   if (isTooLarge(row, context.input.manualAmounts?.get(row.id) ?? 0)) {
     return skippedRow(row, 'El monto es demasiado grande para ser real: revisa esta fila en el archivo.')
   }

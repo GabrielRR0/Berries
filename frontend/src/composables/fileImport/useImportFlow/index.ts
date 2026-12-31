@@ -1,5 +1,5 @@
-// ENTRADA del recorrido antes de revisar: banco -> billeteras -> archivo. Siempre empieza en el
-// banco; el ultimo usado solo aparece marcado.
+// ENTRADA del recorrido: banco -> billeteras -> archivo -> bandeja. Siempre empieza en el banco;
+// el ultimo usado solo aparece marcado.
 
 // ---------- Importaciones ----------
 import { computed, ref } from 'vue'
@@ -7,7 +7,7 @@ import { BANKS } from './banks'
 import type { BankId, BankOption } from './banks'
 
 // ---------- Interfaces y tipos ----------
-export type ImportStage = 'bank' | 'wallet' | 'upload'
+export type ImportStage = 'bank' | 'wallet' | 'upload' | 'tray'
 
 // ---------- Constantes ----------
 const STORAGE_KEY = 'berry.import.bank'
@@ -40,14 +40,12 @@ export function useImportFlow() {
     stage.value = option.questions.length > 0 ? 'wallet' : 'upload'
   }
 
-  // Al continuar un borrador: queda en el archivo de su banco.
-  function resumeAt(id: BankId) {
-    bank.value = BANKS.find((option) => option.id === id) ?? null
+  function toUpload() {
     stage.value = 'upload'
   }
 
-  function toUpload() {
-    stage.value = 'upload'
+  function toTray() {
+    stage.value = 'tray'
   }
 
   // false = ya estaba en el primer paso.
@@ -57,7 +55,7 @@ export function useImportFlow() {
     return true
   }
 
-  return { bank, stage, chooseBank, resumeAt, toUpload, back }
+  return { bank, stage, chooseBank, toUpload, toTray, back }
 }
 
 // ---------- Lo que se usa desde fuera ----------

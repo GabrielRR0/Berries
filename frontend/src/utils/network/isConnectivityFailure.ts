@@ -1,6 +1,7 @@
 import { DebtsApiError } from '../../services/debts/debts.service'
 import { CategoriesApiError } from '../../services/categories/categories.service'
 import { GoalsApiError } from '../../services/goals/goals.service'
+import { ImportsApiError } from '../../services/imports/imports.service'
 import { TransactionsApiError } from '../../services/transactions/transactions.service'
 import { WalletsApiError } from '../../services/wallets/wallets.service'
 
@@ -28,6 +29,7 @@ export function isConnectivityFailure(err: unknown): boolean {
     !isInstanceOf(err, WalletsApiError) &&
     !isInstanceOf(err, DebtsApiError) &&
     !isInstanceOf(err, GoalsApiError) &&
-    !isInstanceOf(err, CategoriesApiError)
+    !isInstanceOf(err, CategoriesApiError) &&
+    !isInstanceOf(err, ImportsApiError)
   )
 }

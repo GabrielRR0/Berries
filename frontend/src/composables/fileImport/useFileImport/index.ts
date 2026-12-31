@@ -1,172 +1,103 @@
-// ENTRADA de la importacion en la pantalla: leer un .pdf, .xlsx o .csv, proponer las billeteras,
-// mostrar que se importa y que se salta (con el motivo) y registrar.
+// ENTRADA de un archivo en la pantalla: leerlo en el dispositivo y enviar sus filas a la
+// bandeja. Aqui no se registra ningun movimiento.
 //
-// Recorrido: loadFile -> (el usuario revisa: settings) -> runImport.
+// Recorrido: openImportFile -> huellas -> buildTrayRows -> sendBatch (useImportTray sigue).
 
 // ---------- Importaciones ----------
-import { computed, ref, shallowRef } from 'vue'
-import { useTransactionsStore } from '../../../stores/transactions.store'
+import { ref } from 'vue'
+import type { Tray, TrayRowInput } from '../../../services/imports/interfaces/imports.interface'
+import { sendRows } from '../../../services/imports/sendRows'
+import { useOfflineQueueStore } from '../../../stores/offlineQueue.store'
 import { useWalletsStore } from '../../../stores/wallets.store'
-import { displayFileName, openImportFile, planImport, runExclusiveImport, summarizePlan } from '../../../utils/fileImport'
-import type { ParsedImport, PlannedRow } from '../../../utils/fileImport'
+import { displayFileName, openImportFile, UnknownFormatError } from '../../../utils/fileImport'
+import type { ParsedImport } from '../../../utils/fileImport'
+import { buildTrayRows } from '../../../utils/fileImport/tray'
+import { saveOutbox } from '../../../utils/importOutbox'
+import { isConnectivityFailure } from '../../../utils/network/isConnectivityFailure'
 import { useToast } from '../../toast/useToast'
-import { findDuplicates } from './duplicates'
-import { errorMessage, useImportRequests } from './shared/requests'
-import { emptyOutcome, importableCount, sendPlan } from './send'
+import { hashRows } from './fingerprints'
 import { useImportSettings } from './settings'
-import type { ImportOutcome, ImportPhase } from './shared/types'
+
+// ---------- Interfaces y tipos ----------
+export interface SentFile {
+  profile: ParsedImport['profile']
+  added: number
+  alreadyKnown: number
+  // Lo que no cuadra con los saldos y totales que declara el banco.
+  problems: string[]
+  tray: Tray
+}
 
 // ---------- Constantes ----------
-const BUSY = 'Ya hay una importación en curso en otra pestaña. Espera a que termine y vuelve a intentarlo.'
+// El lector aislado se descarga por cada archivo: sin red no se puede abrir ninguno.
+const OFFLINE = 'Estás sin conexión y no puedo abrir el archivo. Inténtalo cuando vuelva la señal.'
 
 // ---------- Funciones ----------
-export function useFileImport() {
-  const walletsStore = useWalletsStore()
-  const transactionsStore = useTransactionsStore()
-  // Errores y bloqueos se avisan con la notificacion de Berry (ToastBanner), no con el navegador.
-  const { showToast } = useToast()
-  const requests = useImportRequests()
-
-  const phase = ref<ImportPhase>('idle')
-  const fileName = ref('')
-  const error = ref('')
-  const parsed = shallowRef<ParsedImport | null>(null)
-  const importKeys = shallowRef<Map<string, string>>(new Map())
-  const registeredRowIds = shallowRef<Set<string>>(new Set())
-  const progress = ref({ done: 0, total: 0 })
-  const outcome = ref<ImportOutcome | null>(null)
-  // Una lectura que termina despues de elegir otro archivo no pisa la nueva.
-  let loadToken = 0
-
-  const settings = useImportSettings(parsed, phase)
-  const { excluded, manualAmounts, ...choices } = settings
-
-  const planned = computed<PlannedRow[]>(() =>
-    parsed.value
-      ? planImport({
-          parsed: parsed.value,
-          wallets: settings.wallets.value,
-          choice: settings.choice.value,
-          importKeys: importKeys.value,
-          registeredRowIds: registeredRowIds.value,
-          p2pWallets: settings.p2pWallets.value,
-          manualAmounts: manualAmounts.value,
-          excluded: excluded.value,
-        })
-      : [],
-  )
-  const summary = computed(() => summarizePlan(planned.value))
-  const canImport = computed(() => phase.value === 'ready' && summary.value.toImport > 0)
-
-  function fail(message: string) {
-    error.value = message
-    showToast(message, 'error')
-  }
-
-  // ---------- Paso 1: leer el archivo ----------
-  function clearFile() {
-    error.value = ''
-    parsed.value = null
-    outcome.value = null
-    manualAmounts.value = new Map()
-  }
-
-  // Deja en pantalla lo leido (de un archivo o de un borrador). Lo ya registrado se comprueba
-  // siempre contra el servidor.
-  async function open(name: string, read: () => Promise<ParsedImport>, typed: [string, number][] = []) {
-    if (phase.value === 'importing') return
-    const token = ++loadToken
-    clearFile()
-    phase.value = 'reading'
-    fileName.value = name
-    try {
-      const result = await read()
-      const duplicates = await findDuplicates(result, requests)
-      if (token !== loadToken) return
-      importKeys.value = duplicates.keys
-      registeredRowIds.value = duplicates.registered
-      manualAmounts.value = new Map(typed)
-      parsed.value = result
-      phase.value = 'ready'
-    } catch (err) {
-      if (token !== loadToken) return
-      phase.value = 'idle'
-      fail(errorMessage(err, 'No se pudo leer el archivo.'))
-    }
-  }
-
-  const loadFile = (file: File) => open(displayFileName(file.name), () => openImportFile(file))
-
-  // Volver a un borrador guardado.
-  const restore = (saved: { fileName: string; parsed: ParsedImport; manualAmounts: [string, number][] }) =>
-    open(saved.fileName, async () => saved.parsed, saved.manualAmounts)
-
-  // ---------- Paso 2: registrar ----------
-  async function send(): Promise<ImportOutcome> {
-    const plan = planned.value
-    const result = emptyOutcome(plan, fileName.value)
-    progress.value = { done: 0, total: importableCount(plan) }
-    const onProgress = (done: number) => (progress.value = { ...progress.value, done: progress.value.done + done })
-    try {
-      await sendPlan(plan, { result, requests, onProgress })
-      return result
-    } finally {
-      outcome.value = result
-      phase.value = 'done'
-      await Promise.allSettled([walletsStore.fetchWallets({ force: true }), transactionsStore.fetchTransactions({ force: true })])
-    }
-  }
-
-  async function runImport(): Promise<ImportOutcome | null> {
-    if (!canImport.value) return null
-    // El candado se toma antes de cualquier espera: un doble clic no importa dos veces.
-    phase.value = 'importing'
-    error.value = ''
-    const run = await runExclusiveImport(send)
-    if (run.ran) return run.value
-    phase.value = 'ready'
-    fail(BUSY)
+// Envia; si no hay conexion, las filas quedan en la cola y devuelve null.
+async function sendOrQueue(parsed: ParsedImport, rows: TrayRowInput[], fileName: string): Promise<SentFile | null> {
+  try {
+    const result = await sendRows(parsed.profile, rows)
+    const problems = parsed.check && !parsed.check.ok ? parsed.check.problems : []
+    return { ...result, profile: parsed.profile, problems }
+  } catch (err) {
+    if (!isConnectivityFailure(err)) throw err
+    const outboxKey = await saveOutbox(rows)
+    if (!outboxKey) throw new Error('No hay conexión y no pude guardar el archivo aquí. Súbelo cuando vuelva.')
+    useOfflineQueueStore().enqueue({
+      kind: 'importBatch',
+      payload: { source: parsed.profile, outboxKey },
+      snapshot: { fileName, count: rows.length },
+    })
     return null
-  }
-
-  // ---------- Salir o empezar de nuevo ----------
-  function reset() {
-    if (phase.value === 'importing') return
-    loadToken += 1
-    clearFile()
-    phase.value = 'idle'
-    importKeys.value = new Map()
-    registeredRowIds.value = new Set()
-    progress.value = { done: 0, total: 0 }
-  }
-
-  // Al salir de la pantalla: las transferencias que faltan no se envian.
-  function cancel() {
-    loadToken += 1
-    requests.cancel()
-  }
-
-  return {
-    ...choices,
-    manualAmounts,
-    restore,
-    phase,
-    fileName,
-    error,
-    parsed,
-    planned,
-    summary,
-    canImport,
-    progress,
-    throttled: requests.throttled,
-    outcome,
-    loadFile,
-    runImport,
-    reset,
-    cancel,
   }
 }
 
-// ---------- Lo que se usa desde fuera ----------
-export { RATE_LIMIT_WAIT_MS } from './shared/requests'
-export type { ImportOutcome } from './shared/types'
+export function useFileImport() {
+  const walletsStore = useWalletsStore()
+  const { showToast } = useToast()
+  const settings = useImportSettings()
+  const reading = ref(false)
+  const fileName = ref('')
+  // El ultimo archivo no es de un banco conocido (la pantalla ofrece pedirlo).
+  const unknownBank = ref(false)
+
+  async function readAndSend(file: File): Promise<SentFile | null> {
+    const parsed = await openImportFile(file)
+    await walletsStore.fetchWallets()
+    const rows = buildTrayRows({
+      parsed,
+      wallets: settings.wallets.value,
+      choice: settings.choiceFor(parsed),
+      p2pWallets: settings.p2pWallets.value,
+      keys: await hashRows(parsed),
+    })
+    if (rows.length === 0) throw new Error('El archivo no trae movimientos que se puedan guardar.')
+    return sendOrQueue(parsed, rows, fileName.value)
+  }
+
+  // null = no llego a la bandeja (ya se aviso).
+  async function loadFile(file: File): Promise<SentFile | null> {
+    if (reading.value) return null
+    if (navigator.onLine === false) {
+      showToast(OFFLINE, 'error')
+      return null
+    }
+    reading.value = true
+    unknownBank.value = false
+    fileName.value = displayFileName(file.name)
+    try {
+      return await readAndSend(file)
+    } catch (err) {
+      if (err instanceof UnknownFormatError) {
+        unknownBank.value = true
+        return null
+      }
+      showToast(err instanceof Error && err.message ? err.message : 'No se pudo leer el archivo.', 'error')
+      return null
+    } finally {
+      reading.value = false
+    }
+  }
+
+  return { reading, fileName, unknownBank, loadFile, ...settings }
+}
