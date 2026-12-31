@@ -3,16 +3,16 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 export const LEAVE_WHILE_IMPORTING = 'La importación sigue en curso. Si sales ahora, las filas que faltan no se envían.'
 
-// Mientras se importa, salir de la pantalla no navega: deja pendiente el destino para que la
-// pantalla pregunte con su propia hoja (BottomSheet) si salir igual o seguir importando.
-export function createLeaveGuard(isImporting: () => boolean) {
+// Con un archivo cargado o importando, salir de la pantalla no navega: deja pendiente el destino
+// para que la pantalla pregunte con su propia hoja (BottomSheet) antes de salir.
+export function createLeaveGuard(shouldAsk: () => boolean) {
   // Adonde queria ir; null = no hay pregunta abierta.
   const pendingTarget = shallowRef<string | null>(null)
   let allowed = false
   return {
     pendingTarget,
     onRouteLeave(to: { fullPath: string }): boolean {
-      if (allowed || !isImporting()) return true
+      if (allowed || !shouldAsk()) return true
       pendingTarget.value = to.fullPath
       return false
     },
@@ -28,16 +28,16 @@ export function createLeaveGuard(isImporting: () => boolean) {
     },
     // Recargar o cerrar la pestana: el navegador no deja mostrar otra cosa que su propio aviso.
     onBeforeUnload(event: BeforeUnloadEvent) {
-      if (!isImporting()) return
+      if (!shouldAsk()) return
       event.preventDefault()
       event.returnValue = LEAVE_WHILE_IMPORTING
     },
   }
 }
 
-export function useImportLeaveGuard(isImporting: () => boolean) {
+export function useImportLeaveGuard(shouldAsk: () => boolean) {
   const router = useRouter()
-  const guard = createLeaveGuard(isImporting)
+  const guard = createLeaveGuard(shouldAsk)
   onBeforeRouteLeave((to) => guard.onRouteLeave(to))
   onMounted(() => window.addEventListener('beforeunload', guard.onBeforeUnload))
   onBeforeUnmount(() => window.removeEventListener('beforeunload', guard.onBeforeUnload))

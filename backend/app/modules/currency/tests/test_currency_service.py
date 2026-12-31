@@ -241,8 +241,9 @@ def test_get_fresh_rate_uses_the_estimated_value_only_when_no_real_rate_ever_exi
 def test_get_rate_history_defaults_to_usd_and_returns_ascending_by_fetched_at(db):
     usd = get_currency_by_code(db, "USD")
     vef = get_currency_by_code(db, "VEF")
-    newer = datetime(2026, 8, 1, tzinfo=timezone.utc)
-    older = datetime(2026, 7, 1, tzinfo=timezone.utc)
+    # Fechas relativas a hoy: get_rate_history solo devuelve los últimos `months` meses.
+    newer = datetime.now(timezone.utc) - timedelta(days=30)
+    older = datetime.now(timezone.utc) - timedelta(days=60)
     db.add(ExchangeRate(base_currency_id=usd.id, quote_currency_id=vef.id, rate=Decimal("800"), fetched_at=newer))
     db.add(ExchangeRate(base_currency_id=usd.id, quote_currency_id=vef.id, rate=Decimal("750"), fetched_at=older))
     db.commit()

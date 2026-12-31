@@ -7,7 +7,7 @@ import { checkDuplicates, createTransactionsBulk } from '../../../services/trans
 import { transferBetweenWallets } from '../../../services/wallets/wallets.service'
 import { useTransactionsStore } from '../../../stores/transactions.store'
 import { useWalletsStore } from '../../../stores/wallets.store'
-import { binanceRows, buildXlsx } from '../../../utils/fileImport/specs/xlsxFixture'
+import { binanceRows, buildXlsx } from '../../../utils/fileImport/reading/specs/xlsxFixture'
 import { hashFingerprint } from '../../../utils/screenshotScan/rowFingerprint'
 import { RATE_LIMIT_WAIT_MS, useFileImport } from '../useFileImport'
 
@@ -121,6 +121,7 @@ describe('useFileImport', () => {
     const running = importer.runImport()
     importer.chooseWallet('VEF', 'w-usd')
     expect(importer.choice.value.VEF).toBe('w-bs')
+    await vi.waitFor(() => expect(release).toBeDefined())
     release()
     await running
   })
@@ -315,7 +316,7 @@ describe('useFileImport', () => {
         amount: 10,
         category: 'Otros gastos',
         source: 'import',
-        description: 'Café · Importado desde archivo gastos.csv',
+        description: 'Café · Importado de Planilla de movimientos, diciembre de 2026',
       }),
     ])
   })

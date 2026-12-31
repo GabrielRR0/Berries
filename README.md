@@ -12,6 +12,13 @@ Llevar el control de gastos/ingresos multi-moneda (VEF, USD, EUR, USDT, COP, ARS
 
 ## Cómo correr
 
+**Con Docker** (sin instalar Python ni Node; solo Docker Desktop abierto):
+```
+cp backend/.env.example backend/.env   # la primera vez: completar JWT_SECRET y MASTER_ENCRYPTION_KEY
+docker compose up --build
+```
+Levanta Postgres local, backend (`:8002`) y frontend (`:5173`), y corre las migraciones sobre esa base local (ignora el `DATABASE_URL` de `backend/.env`). Para detener: `Ctrl+C` o `docker compose down` (`down -v` además borra los datos locales). Tests: `docker compose run --rm backend pytest` y `docker compose run --rm --no-deps frontend sh -c "npm ci && npx vitest run"`.
+
 **Todo con un solo comando** (recomendado para desarrollo local):
 ```
 python run.py

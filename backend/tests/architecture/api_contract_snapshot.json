@@ -7052,6 +7052,7 @@
            "parsed_description": {
             "anyOf": [
              {
+              "maxLength": 2000,
               "type": "string"
              },
              {
@@ -7062,6 +7063,7 @@
            "raw_input": {
             "anyOf": [
              {
+              "maxLength": 2000,
               "type": "string"
              },
              {
@@ -7410,6 +7412,7 @@
         "parsed_description": {
          "anyOf": [
           {
+           "maxLength": 2000,
            "type": "string"
           },
           {
@@ -7706,6 +7709,7 @@
         "final_description": {
          "anyOf": [
           {
+           "maxLength": 2000,
            "type": "string"
           },
           {

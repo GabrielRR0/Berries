@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { nextTick, ref } from 'vue'
-import type { PlannedRow } from '../../../utils/fileImport/importPlan'
+import type { PlannedRow } from '../../../utils/fileImport/plan/shared/types'
 import { useImportPreview } from '../useImportPreview'
 
 function planned(id: string, imported: boolean): PlannedRow {

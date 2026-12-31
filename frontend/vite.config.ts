@@ -1,9 +1,10 @@
 /// <reference types="vitest/config" />
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
+import { contentSecurityPolicy } from './scripts/contentSecurityPolicy.ts'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), contentSecurityPolicy()],
   server: {
     // host:true (0.0.0.0): pedido explicito del usuario para probar desde el
     // telefono en la misma WiFi via la IP local (ej. 192.168.x.x:5173) - sin
@@ -14,7 +15,8 @@ export default defineConfig({
       // por convención del portafolio — cada proyecto hermano necesita su propio
       // puerto para poder correr varios en simultáneo sin que el proxy de uno le
       // pegue al backend de otro (así se detectó este mismo choque real).
-      '/api': 'http://localhost:8002',
+      // En Docker el backend es otro contenedor (ver docker-compose.yml).
+      '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8002',
     },
     // Prueba desde el telefono via tunel publico (pedido explicito del
     // usuario - su telefono no esta en la misma red WiFi). Vite bloquea por
@@ -29,6 +31,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    setupFiles: ['./src/test/sandboxStub.ts'],
     // El pool 'threads' (default de Vitest 4) cuelga arrancando workers en
     // este entorno de desarrollo restringido (timeout esperando respuesta) -
     // 'forks' si arranca limpio aca. Revisar si a futuro se puede volver al

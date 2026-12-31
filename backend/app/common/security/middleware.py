@@ -1,8 +1,10 @@
 import re
 
+from starlette.datastructures import Headers
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import settings
 
@@ -24,15 +26,40 @@ LOCAL_ORIGIN_PATTERN = (
 _LOCAL_ORIGIN_RE = re.compile(LOCAL_ORIGIN_PATTERN)
 
 
-class BodySizeLimitMiddleware(BaseHTTPMiddleware):
-    """Rechaza requests con Content-Length declarado por encima del límite antes de
-    leer el body — evita que un upload gigante consuma memoria de la función serverless."""
+class BodySizeLimitMiddleware:
+    """Limita el tamaño del cuerpo contando los bytes que llegan de verdad: el Content-Length
+    declarado puede faltar (envío por partes) o mentir. ASGI puro para poder cortar la lectura."""
 
-    async def dispatch(self, request: Request, call_next):
-        content_length = request.headers.get("content-length")
-        if content_length is not None and int(content_length) > MAX_BODY_BYTES:
-            return JSONResponse(status_code=413, content={"detail": "Archivo demasiado grande"})
-        return await call_next(request)
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        too_large = JSONResponse(status_code=413, content={"detail": "Archivo demasiado grande"})
+        declared = Headers(scope=scope).get("content-length")
+        if declared is not None and (not declared.isdigit() or int(declared) > MAX_BODY_BYTES):
+            return await too_large(scope, receive, send)
+
+        # Se lee entero (como mucho el límite) antes de pasarlo a la app.
+        messages: list[Message] = []
+        size = 0
+        while True:
+            message = await receive()
+            messages.append(message)
+            if message["type"] != "http.request":
+                break
+            size += len(message.get("body", b""))
+            if size > MAX_BODY_BYTES:
+                return await too_large(scope, receive, send)
+            if not message.get("more_body", False):
+                break
+
+        async def replay() -> Message:
+            return messages.pop(0) if messages else await receive()
+
+        await self.app(scope, replay, send)
 
 
 class OriginCheckMiddleware(BaseHTTPMiddleware):
