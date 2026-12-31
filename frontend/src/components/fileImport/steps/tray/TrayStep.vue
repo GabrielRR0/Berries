@@ -11,11 +11,13 @@ import TrayFiles from './TrayFiles.vue'
 // Paso 4: revisar juntos. Nada toca los saldos hasta tocar "Guardar". Con `example` son datos
 // inventados: se ve y se toca igual, pero no se guarda nada.
 const props = defineProps<{ tray: ImportTray; wallets: Wallet[]; problems: string[]; example?: boolean }>()
-defineEmits<{ another: []; finish: []; settings: [] }>()
+defineEmits<{ another: []; finish: []; settings: []; balance: [] }>()
 
 const fade = useFadeTransition()
 const ready = computed(() => props.tray.ready.value.length)
 const open = computed(() => props.tray.pending.value - ready.value)
+// Recien guardado: lo que sigue es cuadrar los saldos.
+const offerBalance = computed(() => ready.value === 0 && props.tray.savedWallets.value.length > 0)
 const postponed = computed(() => open.value > 0 && !props.tray.question.value)
 const title = computed(() => {
   if (props.tray.pending.value === 0) return 'No queda nada pendiente'
@@ -72,6 +74,9 @@ const title = computed(() => {
       <button v-if="ready > 0" v-press="0.97" type="button" class="step-primary" :disabled="tray.busy.value" @click="tray.confirm">
         {{ tray.busy.value ? 'Un momento…' : `Guardar ${ready} ${ready === 1 ? 'movimiento' : 'movimientos'}` }}
       </button>
+      <button v-else-if="offerBalance" v-press="0.97" type="button" class="step-primary" @click="$emit('balance')">
+        Cuadrar mis saldos
+      </button>
       <button v-else v-press="0.97" type="button" class="step-primary" @click="$emit('finish')">
         {{ example ? 'Usar mis archivos' : 'Ver mis movimientos' }}
       </button>
@@ -79,6 +84,7 @@ const title = computed(() => {
       <!-- En el ejemplo, sin nada por guardar, el boton de arriba ya sale. -->
       <button v-if="example && ready > 0" type="button" class="step-link" @click="$emit('finish')">Salir del ejemplo</button>
       <template v-else-if="!example">
+        <button v-if="offerBalance" type="button" class="step-link" @click="$emit('finish')">Ver mis movimientos</button>
         <button type="button" class="step-link" @click="$emit('another')">Subir otro archivo</button>
         <button type="button" class="step-link" @click="$emit('settings')">Cambiar cómo importo</button>
       </template>

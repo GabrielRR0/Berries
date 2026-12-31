@@ -50,6 +50,8 @@ export function computeWalletFlow(
     if (entry.source === 'transfer') {
       if (entry.type === 'income') flow.transferIn += entry.amount
       else flow.transferOut += entry.amount
+    } else if (entry.source === 'adjustment') {
+      continue // Cambia el saldo (ya va en net), pero no es ingreso ni gasto.
     } else if (isFee(entry)) {
       flow.fee += entry.amount
       flow.feeCount++

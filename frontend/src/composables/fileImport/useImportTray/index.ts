@@ -18,6 +18,9 @@ export function useImportTray() {
   const tray = shallowRef<Tray>({ items: [], batches: [] })
   const busy = ref(false)
 
+  // Cuentas en las que se guardo algo en esta visita: se ofrece cuadrar su saldo.
+  const savedWallets = ref<string[]>([])
+
   // Una accion a la vez; el error se avisa y la bandeja queda como estaba.
   async function run(action: () => Promise<void>): Promise<boolean> {
     if (busy.value) return false
@@ -51,6 +54,9 @@ export function useImportTray() {
   // El servidor guarda por tramos; se repite hasta que no quede nada listo.
   async function confirm() {
     let saved = 0
+    const touched = tray.value.items
+      .filter((item) => item.status === 'ready')
+      .flatMap((item) => [item.walletId, item.counterWalletId])
     await run(async () => {
       for (;;) {
         const result = await confirmImports()
@@ -59,13 +65,14 @@ export function useImportTray() {
         if (result.remaining === 0 || result.confirmed === 0) break
       }
     })
+    if (saved > 0) savedWallets.value = [...new Set([...savedWallets.value, ...touched.filter((id) => id !== null)])]
     if (saved > 0) showToast(`Guardé ${saved} ${saved === 1 ? 'movimiento' : 'movimientos'}.`, 'success')
     await refreshBalances()
   }
 
   const receive = (next: Tray) => (tray.value = next)
 
-  return { tray, busy, ...useTrayView(tray), load, receive, answer, confirm, discard, undo }
+  return { tray, busy, savedWallets, ...useTrayView(tray), load, receive, answer, confirm, discard, undo }
 }
 
 export type ImportTray = ReturnType<typeof useImportTray>

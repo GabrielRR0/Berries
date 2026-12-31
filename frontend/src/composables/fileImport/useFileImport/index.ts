@@ -15,6 +15,7 @@ import { buildTrayRows } from '../../../utils/fileImport/tray'
 import { saveOutbox } from '../../../utils/importOutbox'
 import { isConnectivityFailure } from '../../../utils/network/isConnectivityFailure'
 import { useToast } from '../../toast/useToast'
+import type { StatementEnd } from '../useBalanceCheck'
 import { hashRows } from './fingerprints'
 import { useImportSettings } from './settings'
 
@@ -26,6 +27,8 @@ export interface SentFile {
   // Lo que no cuadra con los saldos y totales que declara el banco.
   problems: string[]
   tray: Tray
+  // Con que saldo termina el estado de cuenta, si lo declara.
+  statement: StatementEnd | null
 }
 
 // ---------- Constantes ----------
@@ -34,11 +37,23 @@ const OFFLINE = 'Estás sin conexión y no puedo abrir el archivo. Inténtalo cu
 
 // ---------- Funciones ----------
 // Envia; si no hay conexion, las filas quedan en la cola y devuelve null.
-async function sendOrQueue(parsed: ParsedImport, rows: TrayRowInput[], fileName: string): Promise<SentFile | null> {
+function statementEnd(parsed: ParsedImport, choice: Record<string, string>): StatementEnd | null {
+  const balance = parsed.check?.ok ? parsed.check.closing : null
+  const walletId = choice[parsed.rows[0]?.currency ?? '']
+  const until = parsed.rows.flatMap((row) => row.occurredOn ?? []).sort().at(-1)
+  return balance !== null && balance !== undefined && walletId && until ? { walletId, balance, until } : null
+}
+
+async function sendOrQueue(
+  parsed: ParsedImport,
+  rows: TrayRowInput[],
+  fileName: string,
+  statement: StatementEnd | null,
+): Promise<SentFile | null> {
   try {
     const result = await sendRows(parsed.profile, rows)
     const problems = parsed.check && !parsed.check.ok ? parsed.check.problems : []
-    return { ...result, profile: parsed.profile, problems }
+    return { ...result, profile: parsed.profile, problems, statement }
   } catch (err) {
     if (!isConnectivityFailure(err)) throw err
     const outboxKey = await saveOutbox(rows)
@@ -64,15 +79,16 @@ export function useFileImport() {
   async function readAndSend(file: File): Promise<SentFile | null> {
     const parsed = await openImportFile(file)
     await walletsStore.fetchWallets()
+    const choice = settings.choiceFor(parsed)
     const rows = buildTrayRows({
       parsed,
       wallets: settings.wallets.value,
-      choice: settings.choiceFor(parsed),
+      choice,
       p2pWallets: settings.p2pWallets.value,
       keys: await hashRows(parsed),
     })
     if (rows.length === 0) throw new Error('El archivo no trae movimientos que se puedan guardar.')
-    return sendOrQueue(parsed, rows, fileName.value)
+    return sendOrQueue(parsed, rows, fileName.value, statementEnd(parsed, choice))
   }
 
   // null = no llego a la bandeja (ya se aviso).

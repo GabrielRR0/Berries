@@ -7,7 +7,7 @@ import PendingCard from './PendingCard.vue'
 // Paso 1: de donde son los movimientos. Tocar una tarjeta ya avanza. Abajo: pedir un banco que
 // no esta y cambiar como se importa.
 defineProps<{ selected: BankOption | null; pending: number; hasImports: boolean; newBanks: string[] }>()
-defineEmits<{ choose: [bank: BankOption]; review: []; requestBank: []; settings: []; example: [] }>()
+defineEmits<{ choose: [bank: BankOption]; review: []; requestBank: []; settings: []; example: []; balance: [] }>()
 </script>
 
 <template>
@@ -32,6 +32,7 @@ defineEmits<{ choose: [bank: BankOption]; review: []; requestBank: []; settings:
       </li>
     </ul>
     <button type="button" class="step-link" @click="$emit('requestBank')">¿No está tu banco? Pídelo</button>
+    <button v-if="hasImports" type="button" class="step-link" @click="$emit('balance')">Cuadrar mis saldos</button>
     <button type="button" class="step-link" @click="$emit('settings')">Cambiar cómo importo</button>
   </div>
 </template>

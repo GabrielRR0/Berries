@@ -9,6 +9,7 @@ from app.modules.transactions import services
 from app.modules.transactions.contracts.dto import (
     BulkCreateTransactionsDto,
     CreateTransactionDto,
+    AdjustBalanceDto,
     DuplicateCheckDto,
     UpdateTransactionDto,
 )
@@ -82,3 +83,8 @@ async def update(
 @router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete(transaction_id: uuid.UUID, db: DbSession, user: CurrentUser) -> None:
     services.delete_transaction(db, transaction_id, user.id)
+
+
+@router.put("/real-balance/{wallet_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def real_balance(wallet_id: uuid.UUID, payload: AdjustBalanceDto, db: DbSession, user: CurrentUser) -> None:
+    services.set_real_balance(db, user.id, wallet_id, payload.balance)

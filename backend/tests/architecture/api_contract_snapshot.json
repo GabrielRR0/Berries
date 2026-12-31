@@ -11046,6 +11046,100 @@
    ]
   }
  },
+ "/api/transactions/real-balance/{wallet_id}": {
+  "put": {
+   "parameters": [
+    {
+     "in": "path",
+     "name": "wallet_id",
+     "required": true,
+     "schema": {
+      "format": "uuid",
+      "type": "string"
+     }
+    }
+   ],
+   "requestBody": {
+    "content": {
+     "application/json": {
+      "schema": {
+       "additionalProperties": false,
+       "properties": {
+        "balance": {
+         "anyOf": [
+          {
+           "maximum": 1000000000000.0,
+           "minimum": 0.0,
+           "type": "number"
+          },
+          {
+           "type": "string"
+          }
+         ]
+        }
+       },
+       "required": [
+        "balance"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    "required": true
+   },
+   "responses": {
+    "204": {},
+    "422": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "detail": {
+          "items": {
+           "properties": {
+            "loc": {
+             "items": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             "type": "array"
+            },
+            "msg": {
+             "type": "string"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "loc",
+            "msg",
+            "type"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
  "/api/transactions/{transaction_id}": {
   "delete": {
    "parameters": [

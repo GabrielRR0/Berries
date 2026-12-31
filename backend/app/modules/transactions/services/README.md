@@ -15,6 +15,7 @@ Los services lanzan los errores de `../errors.py` (cada uno con su código HTTP)
 
 ## `ledger/`
 
+- **`balance_adjustment.py`** — «Cuadra tu saldo»: un solo ajuste sin clasificar por billetera, fuera de los totales.
 - **`reference_backfill.py`** — Rellena o corrige el valor de referencia en USD de movimientos viejos (comando de manage.py).
 - **`transaction_create.py`** — Registrar movimientos (uno o varios) y aplicar su efecto en el saldo de la billetera.
 - **`transaction_delete.py`** — Borrar un movimiento (o una transferencia completa) revirtiendo su efecto en el saldo.

@@ -1,4 +1,5 @@
 import { computed, ref, toValue } from 'vue'
+import { countsInTotals } from '../../utils/transactions/countsInTotals'
 import type { MaybeRefOrGetter } from 'vue'
 import type { Transaction } from '../../services/transactions/interfaces/transactions.interface'
 import type { TransferEditTarget, Wallet } from '../../services/wallets/interfaces/wallets.interface'
@@ -118,6 +119,7 @@ export function useTransactionHistory(
 
   function typeLabel(transaction: Transaction): string {
     if (transaction.source === 'transfer') return 'Transferencia'
+    if (transaction.source === 'adjustment') return 'Ajuste'
     return transaction.type === 'expense' ? 'Gasto' : 'Ingreso'
   }
 
@@ -212,7 +214,7 @@ export function useTransactionHistory(
       return fee === null ? null : -fee
     }
     const transaction = item.transaction
-    if (transaction.source === 'transfer') return 0
+    if (!countsInTotals(transaction)) return 0
     const value = usdValue(transaction)
     if (value === null) return null
     return transaction.type === 'expense' ? -value : value

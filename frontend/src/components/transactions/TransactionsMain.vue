@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countsInTotals } from '../../utils/transactions/countsInTotals'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCollapseTransition } from '../../animation/useCollapseTransition'
@@ -158,7 +159,7 @@ const monthExpenseCount = computed(() => countMonthTransactions('expense'))
 function countMonthTransactions(type: 'income' | 'expense'): number {
   return transactionsStore.transactions.filter(
     (t) =>
-      t.type === type && t.source !== 'transfer' && isInMonth(t.occurredAt, activeMonth.value.year, activeMonth.value.month),
+      t.type === type && countsInTotals(t) && isInMonth(t.occurredAt, activeMonth.value.year, activeMonth.value.month),
   ).length
 }
 
@@ -193,7 +194,7 @@ const filteredTransactions = computed(() => {
     if (filter.value.type === 'transfer') {
       if (t.source !== 'transfer') return false
     } else if (filter.value.type !== 'all') {
-      if (t.type !== filter.value.type || t.source === 'transfer') return false
+      if (t.type !== filter.value.type || !countsInTotals(t)) return false
     }
     if (filter.value.category && t.category !== filter.value.category) return false
 

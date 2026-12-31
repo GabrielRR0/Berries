@@ -8,6 +8,7 @@ from app.modules.transactions.services.drafts.draft_review import (
     list_drafts_for_user,
     update_draft,
 )
+from app.modules.transactions.services.ledger.balance_adjustment import set_real_balance
 from app.modules.transactions.services.ledger.reference_backfill import backfill_reference_amounts
 from app.modules.transactions.services.ledger.transaction_create import (
     create_transaction,
@@ -39,6 +40,7 @@ __all__ = [
     "get_draft_owned_by_user",
     "list_drafts_for_user",
     "list_transactions_for_user",
+    "set_real_balance",
     "update_draft",
     "update_transaction",
     "warm_reference_rates",

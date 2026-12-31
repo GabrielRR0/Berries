@@ -98,6 +98,7 @@ def user_default_currency(db: Session, user_id: uuid.UUID) -> str:
 
 
 def transactions_in_range(db: Session, user_id: uuid.UUID, kind: str, start: datetime, end: datetime) -> list[Transaction]:
+    # "adjustment" (cuadrar el saldo) tampoco es ingreso ni gasto: es plata sin clasificar.
     # source != "transfer" excluye las dos patas que crea una transferencia entre
     # wallets propias (ver wallets/services/transfers/) - mover plata de una wallet a otra no es
     # ingreso ni gasto real, mismo criterio que ya aplica el frontend a mano en
@@ -123,7 +124,7 @@ def transactions_in_range(db: Session, user_id: uuid.UUID, kind: str, start: dat
             .where(
                 Transaction.user_id == user_id,
                 Transaction.type == kind,
-                Transaction.source != "transfer",
+                Transaction.source.not_in(("transfer", "adjustment")),
                 Transaction.occurred_at >= start,
                 Transaction.occurred_at < end,
             )

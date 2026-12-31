@@ -161,6 +161,18 @@ export async function deleteWallet(walletId: string): Promise<void> {
   }
 }
 
+// "Cuadra tu saldo": lo que la cuenta tiene de verdad; el servidor calcula la diferencia.
+export async function setRealBalance(walletId: string, balance: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/transactions/real-balance/${walletId}`, {
+    method: 'PUT',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ balance }),
+  })
+  if (!response.ok) {
+    throw new WalletsApiError(await parseErrorMessage(response, 'No se pudo cuadrar el saldo.'), response.status)
+  }
+}
+
 export async function transferBetweenWallets(params: TransferParams): Promise<TransferResult> {
   const payload: Record<string, unknown> = {
     from_wallet_id: params.fromWalletId,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countsInTotals } from '../../utils/transactions/countsInTotals'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { Draft, Transaction } from '../../services/transactions/interfaces/transactions.interface'
 import { vGrowBar } from '../../animation/vGrowBar'
@@ -85,7 +86,7 @@ function isThisMonth(occurredAt: string): boolean {
 // (TransactionsMain.vue no filtra por source) - solo se excluye de estas
 // dos boxes/su detalle.
 const monthTransactions = computed(() =>
-  transactionsStore.transactions.filter((t) => isThisMonth(t.occurredAt) && t.source !== 'transfer'),
+  transactionsStore.transactions.filter((t) => isThisMonth(t.occurredAt) && countsInTotals(t)),
 )
 const incomeTransactions = computed(() => monthTransactions.value.filter((t) => t.type === 'income'))
 const expenseTransactions = computed(() => monthTransactions.value.filter((t) => t.type === 'expense'))

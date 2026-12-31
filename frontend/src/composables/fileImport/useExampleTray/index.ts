@@ -34,6 +34,7 @@ export function useExampleTray(): ImportTray & { wallets: typeof EXAMPLE_WALLETS
   return {
     tray,
     busy: ref(false),
+    savedWallets: ref<string[]>([]),
     ...view,
     answer,
     confirm,

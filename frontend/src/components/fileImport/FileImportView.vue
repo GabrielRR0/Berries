@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFadeTransition } from '../../animation/useFadeTransition'
+import type { StatementEnd } from '../../composables/fileImport/useBalanceCheck'
 import { useExampleTray } from '../../composables/fileImport/useExampleTray'
 import { useBankRequests } from '../../composables/fileImport/useBankRequests'
 import { useFileImport } from '../../composables/fileImport/useFileImport'
@@ -15,6 +16,7 @@ import { useWalletsStore } from '../../stores/wallets.store'
 import PageShell from '../layout/PageShell.vue'
 import SectionHeader from '../layout/SectionHeader.vue'
 import BottomSheet from '../ui/BottomSheet.vue'
+import BalanceSheet from './balance/BalanceSheet.vue'
 import BankRequestSheet from './bankRequest/BankRequestSheet.vue'
 import SettingsSheet from './settings/SettingsSheet.vue'
 import BankStep from './steps/bank/BankStep.vue'
@@ -38,6 +40,10 @@ const banks = useBankRequests()
 // De lo ultimo subido: lo que no cuadra con el banco.
 const problems = ref<string[]>([])
 
+// "Cuadra tu saldo": null = cerrado; lista vacia = todas las cuentas.
+const balanceFor = ref<string[] | null>(null)
+const statements = ref<StatementEnd[]>([])
+
 // El ejemplo se crea de nuevo cada vez: siempre empieza igual.
 const example = shallowRef<ReturnType<typeof useExampleTray> | null>(null)
 const step = computed(() => (example.value ? 'example' : flow.stage.value))
@@ -58,6 +64,10 @@ async function uploadOne(file: File): Promise<number | null> {
   if (importer.unknownBank.value) showBankRequest.value = true
   if (!sent) return null
   problems.value = [...problems.value, ...sent.problems]
+  if (sent.statement) {
+    const { walletId } = sent.statement
+    statements.value = [...statements.value.filter((item) => item.walletId !== walletId), sent.statement]
+  }
   tray.receive(sent.tray)
   if (!flow.bank.value?.profiles.includes(sent.profile)) {
     showToast(`${importer.fileName.value} no parece de ${flow.bank.value?.name}. Revisa que sea el correcto.`, 'info')
@@ -112,6 +122,7 @@ function goBack() {
           @choose="flow.chooseBank"
           @review="flow.toTray"
           @example="example = useExampleTray()"
+          @balance="balanceFor = []"
         />
         <TrayStep
           v-else-if="step === 'example' && example"
@@ -151,6 +162,7 @@ function goBack() {
           @another="flow.stage.value = 'bank'"
           @finish="router.push({ name: 'movimientos' })"
           @settings="showSettings = true"
+          @balance="balanceFor = tray.savedWallets.value"
         />
       </Transition>
     </div>
@@ -163,6 +175,12 @@ function goBack() {
         :wallets="importer.wallets.value"
         @close="showSettings = false"
         @saved="applySettings"
+      />
+      <BalanceSheet
+        v-if="balanceFor"
+        :wallet-ids="balanceFor"
+        :statements="statements"
+        @close="balanceFor = null"
       />
       <BankRequestSheet
         v-if="showBankRequest"
