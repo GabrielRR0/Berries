@@ -2,13 +2,17 @@
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.modules.transactions.contracts.dto import ReferencedMovementDto
 from app.modules.transactions.contracts.resources import DuplicateCheckResource
 from app.modules.transactions.models.transaction_model import Transaction
 from app.modules.transactions.utils.import_key import seal_import_key
+
+AMOUNT_TOLERANCE = Decimal("0.01")
 
 
 def find_existing_import_keys(db: Session, user_id: uuid.UUID, client_keys: list[str]) -> set[str]:
@@ -23,6 +27,15 @@ def find_existing_import_keys(db: Session, user_id: uuid.UUID, client_keys: list
         )
     )
     return {sealed_to_client[sealed] for sealed in found if sealed in sealed_to_client}
+
+
+def find_by_reference(db: Session, user_id: uuid.UUID, references: set[str]) -> list[Transaction]:
+    """Los movimientos con alguno de esos numeros de operacion, de cualquier fecha. La columna
+    va cifrada: no se puede filtrar en SQL, se compara ya descifrada."""
+    if not references:
+        return []
+    query = select(Transaction).where(Transaction.user_id == user_id, Transaction.external_reference.is_not(None))
+    return [tx for tx in db.scalars(query) if tx.external_reference in references]
 
 
 def list_transactions_for_user(
@@ -51,8 +64,28 @@ def list_transactions_for_user(
     return results
 
 
-def check_duplicates(db: Session, user_id: uuid.UUID, keys: list[str]) -> DuplicateCheckResource:
+def _same_reference(db: Session, user_id: uuid.UUID, movements: list[ReferencedMovementDto]) -> list[str]:
+    """Ids de los movimientos cuyo numero, sentido y monto ya estan registrados."""
+    found = find_by_reference(db, user_id, {movement.reference for movement in movements})
+    return [
+        movement.id
+        for movement in movements
+        if any(
+            tx.external_reference == movement.reference
+            and tx.type == movement.type
+            and abs(tx.amount - movement.amount) <= AMOUNT_TOLERANCE
+            for tx in found
+        )
+    ]
+
+
+def check_duplicates(
+    db: Session, user_id: uuid.UUID, keys: list[str], movements: list[ReferencedMovementDto] | None = None
+) -> DuplicateCheckResource:
     """Lo que devuelve POST /transactions/duplicates: cuales de las claves de
     importacion que manda el cliente ya fueron registradas, en el mismo orden."""
     found = find_existing_import_keys(db, user_id, keys)
-    return DuplicateCheckResource(duplicates=[key for key in keys if key in found])
+    return DuplicateCheckResource(
+        duplicates=[key for key in keys if key in found],
+        same_reference=_same_reference(db, user_id, movements or []),
+    )

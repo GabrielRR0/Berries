@@ -1,0 +1,51 @@
+# Desarrollo local sin instalar Python ni Node (ver README). Vercel no usa este archivo.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: berry
+      POSTGRES_PASSWORD: berry
+      POSTGRES_DB: berry
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U berry -d berry"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --reload --host 0.0.0.0 --port 8002"
+    environment:
+      # Pisa el DATABASE_URL de backend/.env: en Docker se usa la base local, salvo que
+      # definas DOCKER_DATABASE_URL.
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://berry:berry@db:5432/berry}
+    volumes:
+      - .:/repo
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: node:22-slim
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev"
+    environment:
+      API_PROXY_TARGET: http://backend:8002
+    volumes:
+      - ./frontend:/app
+      # node_modules queda dentro de Docker, no en tu carpeta.
+      - node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
+  node_modules:

@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { useScanBank } from './useScanBank'
 import { recognizeScreenshot } from '../../services/screenshotScan/screenshot-scan.service'
-import { checkDuplicates, createDraftsBulk, createTransactionsBulk } from '../../services/transactions/transactions.service'
+import { checkDuplicates, checkSameReference, createDraftsBulk, createTransactionsBulk } from '../../services/transactions/transactions.service'
 import { useTransactionsStore } from '../../stores/transactions.store'
 import { useWalletsStore } from '../../stores/wallets.store'
 import { buildConfirmPlan, rowIssues } from '../../utils/screenshotScan/confirmPlan'
@@ -175,14 +175,28 @@ export function useBulkCapture(initialWalletId = '') {
     }
     const existing = await checkDuplicates([...byKey.keys()])
     for (const [key, matches] of byKey) {
-      if (!existing.has(key)) continue
-      for (const row of matches) {
-        row.duplicate = true
-        row.action = 'skip'
-        row.flags = [...row.flags.filter((flag) => flag !== DUPLICATE_FLAG), DUPLICATE_FLAG]
-        touched.add(row.id)
-      }
+      if (existing.has(key)) matches.forEach(skipAsDuplicate)
     }
+    await markSameReference(candidates.filter((row) => !row.duplicate && !touched.has(row.id)))
+  }
+
+  // Lo registrado antes por otra via (un archivo, otra captura) se reconoce por su numero.
+  async function markSameReference(rows: ScanRow[]) {
+    const movements = rows.flatMap((row) => {
+      const reference = row.reference?.slice(0, 80) ?? ''
+      if (reference.length < 4 || !(row.amount > 0)) return []
+      return [{ id: row.id, reference, type: row.direction === 'in' ? 'income' : 'expense', amount: row.amount } as const]
+    })
+    const found = await checkSameReference(movements)
+    rows.filter((row) => found.has(row.id)).forEach(skipAsDuplicate)
+  }
+
+  // Queda marcada y sin registrar; el usuario puede volver a activarla.
+  function skipAsDuplicate(row: ScanRow) {
+    row.duplicate = true
+    row.action = 'skip'
+    row.flags = [...row.flags.filter((flag) => flag !== DUPLICATE_FLAG), DUPLICATE_FLAG]
+    touched.add(row.id)
   }
 
   async function addImage(file: File) {

@@ -44,6 +44,15 @@ function transferNote(row: ScanRow): string | undefined {
   return note === '' ? undefined : note
 }
 
+// Numero de cada lado de una transferencia: el de la fila es el de su cuenta y el de la orden
+// P2P el de Binance. Si solo hay uno, identifica la operacion completa.
+function transferReferences(row: ScanRow) {
+  const order = row.p2p?.orderNumber ?? null
+  const own = (row.reference ?? order)?.slice(0, 80)
+  const other = (order ?? row.reference)?.slice(0, 80)
+  return row.direction === 'in' ? { referenceOut: other, referenceIn: own } : { referenceOut: own, referenceIn: other }
+}
+
 function describe(row: ScanRow): string | undefined {
   const text = [row.description.trim(), row.reference ? `Ref. ${row.reference}` : null].filter(Boolean).join(' · ')
   return text === '' ? undefined : text
@@ -111,6 +120,7 @@ export function buildConfirmPlan(rows: ScanRow[], importKeys: ReadonlyMap<string
           occurredAt,
           importKey: importKeys.get(row.id),
           note: transferNote(row),
+          ...transferReferences(row),
         },
       })
       continue
@@ -125,6 +135,7 @@ export function buildConfirmPlan(rows: ScanRow[], importKeys: ReadonlyMap<string
       occurredAt,
       source: 'screenshot',
       importKey: importKeys.get(row.id),
+      externalReference: row.reference?.slice(0, 80),
     })
     if (row.fee > 0 && row.action === 'expense') {
       plan.transactions.push({
@@ -135,6 +146,7 @@ export function buildConfirmPlan(rows: ScanRow[], importKeys: ReadonlyMap<string
         description: describe(row),
         occurredAt,
         source: 'screenshot',
+        externalReference: row.reference?.slice(0, 80),
       })
     }
   }

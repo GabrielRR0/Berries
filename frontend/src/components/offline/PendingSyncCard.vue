@@ -23,6 +23,9 @@ const summary = computed(() => {
   if (item.kind === 'debtPayment') {
     return `Pago de ${formatCurrency(item.snapshot.amount, item.snapshot.currency)} a ${item.snapshot.counterpartyName}`
   }
+  if (item.kind === 'importBatch') {
+    return `Archivo ${item.snapshot.fileName}: ${item.snapshot.count} movimientos por subir`
+  }
   return `Aporte de ${formatCurrency(item.snapshot.amountSaved, item.snapshot.goalCurrency)} a "${item.snapshot.goalTitle}"`
 })
 </script>

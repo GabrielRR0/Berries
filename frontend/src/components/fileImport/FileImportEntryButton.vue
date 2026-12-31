@@ -12,7 +12,7 @@ const router = useRouter()
     type="button"
     class="capture-trigger"
     aria-label="Importar movimientos desde un archivo"
-    title="Importar movimientos desde un archivo (.xlsx o .csv)"
+    title="Importar movimientos desde un archivo (.pdf, .xlsx o .csv)"
     @click="router.push({ name: 'movimientos-importar' })"
   >
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

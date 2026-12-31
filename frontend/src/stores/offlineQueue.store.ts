@@ -5,17 +5,19 @@ import { addDebtPayment } from '../services/debts/debts.service'
 import type { CreateDebtPaymentInput, DebtDirection } from '../services/debts/interfaces/debts.interface'
 import { recordCheckIn } from '../services/goals/goals.service'
 import type { RecordCheckInInput } from '../services/goals/interfaces/goals.interface'
+import { sendRows } from '../services/imports/sendRows'
 import { createTransaction } from '../services/transactions/transactions.service'
 import type { CreateTransactionParams, TransactionType } from '../services/transactions/interfaces/transactions.interface'
 import { transferBetweenWallets } from '../services/wallets/wallets.service'
 import type { TransferParams } from '../services/wallets/interfaces/wallets.interface'
+import { clearOutbox, readOutbox } from '../utils/importOutbox'
 import { isConnectivityFailure } from '../utils/network/isConnectivityFailure'
 import { useTransactionsStore } from './transactions.store'
 import { useWalletsStore } from './wallets.store'
 
 // Cola de acciones que no se pudieron mandar al backend (sin señal, o el
-// fetch en si fallo) para 4 tipos de accion - movimiento manual, pago de
-// deuda, aporte de meta, transferencia. Siempre sobre entidades YA
+// fetch en si fallo) para 5 tipos de accion - movimiento manual, pago de
+// deuda, aporte de meta, transferencia y el envio de un archivo importado. Siempre sobre entidades YA
 // EXISTENTES (billetera/deuda/meta) - crear una billetera/deuda/meta nueva
 // sigue necesitando conexion, no es parte de esta cola.
 export type PendingStatus = 'pending' | 'syncing' | 'failed'
@@ -77,7 +79,22 @@ export interface PendingGoalContribution extends PendingBase {
   }
 }
 
-export type PendingOperation = PendingTransaction | PendingTransfer | PendingDebtPayment | PendingGoalContribution
+// Las filas no van aqui (localStorage en claro): esperan cifradas en utils/importOutbox.
+export interface PendingImport extends PendingBase {
+  kind: 'importBatch'
+  payload: { source: string; outboxKey: string }
+  snapshot: {
+    fileName: string
+    count: number
+  }
+}
+
+export type PendingOperation =
+  | PendingTransaction
+  | PendingTransfer
+  | PendingDebtPayment
+  | PendingGoalContribution
+  | PendingImport
 
 const STORAGE_KEY = 'berry_offline_queue'
 
@@ -127,8 +144,23 @@ export const useOfflineQueueStore = defineStore('offlineQueue', () => {
   }
 
   function discard(id: string) {
+    const found = items.value.find((item) => item.id === id)
+    if (found?.kind === 'importBatch') clearOutbox(found.payload.outboxKey)
     items.value = items.value.filter((item) => item.id !== id)
     persist()
+  }
+
+  // Al cerrar sesion: un archivo sin enviar no debe subirse a la cuenta de quien entre despues.
+  function discardImports() {
+    for (const item of items.value.filter((i) => i.kind === 'importBatch')) discard(item.id)
+  }
+
+  // Llega a la bandeja: sigue sin tocar saldos hasta que el usuario confirme.
+  async function sendImport({ payload }: PendingImport) {
+    const rows = await readOutbox(payload.outboxKey)
+    if (!rows) throw new Error('No se pudo recuperar el archivo guardado: súbelo otra vez.')
+    await sendRows(payload.source, rows)
+    clearOutbox(payload.outboxKey)
   }
 
   async function syncOne(item: PendingOperation): Promise<void> {
@@ -138,6 +170,7 @@ export const useOfflineQueueStore = defineStore('offlineQueue', () => {
       if (item.kind === 'transaction') await createTransaction(item.payload)
       else if (item.kind === 'transfer') await transferBetweenWallets(item.payload)
       else if (item.kind === 'debtPayment') await addDebtPayment(item.debtId, item.payload)
+      else if (item.kind === 'importBatch') await sendImport(item)
       else await recordCheckIn(item.goalId, item.payload)
 
       items.value = items.value.filter((i) => i.id !== item.id)
@@ -218,5 +251,5 @@ export const useOfflineQueueStore = defineStore('offlineQueue', () => {
     await syncAll()
   }
 
-  return { items, pendingCount, enqueue, discard, retry, retryAll, syncAll }
+  return { items, pendingCount, enqueue, discard, discardImports, retry, retryAll, syncAll }
 })

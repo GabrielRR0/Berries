@@ -1,0 +1,3 @@
+# Las imágenes solo copian requirements.txt; el código entra como volumen.
+**
+!backend/requirements.txt

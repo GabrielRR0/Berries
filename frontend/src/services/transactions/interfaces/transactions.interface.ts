@@ -51,6 +51,8 @@ export interface CreateTransactionParams {
   source?: string
   // Hash del movimiento importado desde una captura: permite detectar que ya se registro.
   importKey?: string
+  // Referencia del banco o numero de orden.
+  externalReference?: string
 }
 
 export interface UpdateTransactionParams {

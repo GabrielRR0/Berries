@@ -21,3 +21,6 @@ class CreateTransferDto(BaseModel):
     # por eso admite mas texto que una nota de captura.
     import_key: str | None = Field(default=None, min_length=8, max_length=128)
     note: str | None = Field(default=None, max_length=1000)
+    # Numero de la operacion en cada lado (referencia del banco, numero de orden).
+    reference_out: str | None = Field(default=None, max_length=80)
+    reference_in: str | None = Field(default=None, max_length=80)

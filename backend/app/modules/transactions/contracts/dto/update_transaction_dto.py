@@ -16,5 +16,5 @@ class UpdateTransactionDto(BaseModel):
     type: Literal["income", "expense"]
     amount: Decimal = Field(gt=0)
     category: str = Field(min_length=1, max_length=80)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=2000)
     occurred_at: datetime

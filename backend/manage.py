@@ -71,6 +71,18 @@ def cmd_check_rates(args: argparse.Namespace) -> None:
     sys.exit(check_rates_command(tolerance=args.tolerance))
 
 
+def cmd_bank_requests_list(_args: argparse.Namespace) -> None:
+    from app.modules.imports import list_bank_requests_command
+
+    list_bank_requests_command()
+
+
+def cmd_bank_request_status(args: argparse.Namespace) -> None:
+    from app.modules.imports import bank_request_status_command
+
+    bank_request_status_command(args.bank, args.status)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Comandos de administración del backend de Berry")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -113,6 +125,14 @@ def main() -> None:
         "--months", type=int, default=12, help="Cuántos meses hacia atrás traer (default 12)"
     )
     backfill_vef_rate_history.set_defaults(func=cmd_backfill_vef_rate_history)
+
+    subparsers.add_parser("bank-requests:list", help="Bancos pedidos, los más pedidos primero").set_defaults(
+        func=cmd_bank_requests_list
+    )
+    bank_status = subparsers.add_parser("bank-requests:status", help="Cambia el estado de los pedidos de un banco")
+    bank_status.add_argument("bank")
+    bank_status.add_argument("status", choices=["recibido", "en_camino", "disponible"])
+    bank_status.set_defaults(func=cmd_bank_request_status)
 
     args = parser.parse_args()
     args.func(args)

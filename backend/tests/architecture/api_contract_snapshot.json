@@ -5872,6 +5872,2461 @@
    }
   }
  },
+ "/api/imports/bank-requests": {
+  "get": {
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "items": {
+         "properties": {
+          "bank_name": {
+           "type": "string"
+          },
+          "created_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "others": {
+           "type": "integer"
+          },
+          "status": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id",
+          "bank_name",
+          "status",
+          "others",
+          "created_at"
+         ],
+         "type": "object"
+        },
+        "type": "array"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  },
+  "post": {
+   "requestBody": {
+    "content": {
+     "application/json": {
+      "schema": {
+       "additionalProperties": false,
+       "properties": {
+        "bank": {
+         "maxLength": 60,
+         "minLength": 2,
+         "type": "string"
+        },
+        "country": {
+         "maxLength": 40,
+         "minLength": 2,
+         "type": "string"
+        },
+        "file_format": {
+         "default": "unknown",
+         "enum": [
+          "pdf",
+          "excel",
+          "csv",
+          "unknown"
+         ],
+         "type": "string"
+        },
+        "note": {
+         "anyOf": [
+          {
+           "maxLength": 300,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "bank",
+        "country"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    "required": true
+   },
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "bank_name": {
+          "type": "string"
+         },
+         "created_at": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "id": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "others": {
+          "type": "integer"
+         },
+         "status": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "bank_name",
+         "status",
+         "others",
+         "created_at"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "422": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "detail": {
+          "items": {
+           "properties": {
+            "loc": {
+             "items": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             "type": "array"
+            },
+            "msg": {
+             "type": "string"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "loc",
+            "msg",
+            "type"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
+ "/api/imports/batches": {
+  "post": {
+   "requestBody": {
+    "content": {
+     "application/json": {
+      "schema": {
+       "additionalProperties": false,
+       "properties": {
+        "rows": {
+         "items": {
+          "additionalProperties": false,
+          "properties": {
+           "alternate_keys": {
+            "items": {
+             "maxLength": 128,
+             "minLength": 8,
+             "type": "string"
+            },
+            "maxItems": 5,
+            "type": "array"
+           },
+           "amount": {
+            "anyOf": [
+             {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000000000.0,
+              "type": "number"
+             },
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "category": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+           },
+           "counter_amount": {
+            "anyOf": [
+             {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1000000000000.0,
+              "type": "number"
+             },
+             {
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "counter_wallet_id": {
+            "anyOf": [
+             {
+              "format": "uuid",
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "detail": {
+            "anyOf": [
+             {
+              "maxLength": 1000,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "fee": {
+            "anyOf": [
+             {
+              "maximum": 1000000000000.0,
+              "minimum": 0.0,
+              "type": "number"
+             },
+             {
+              "type": "string"
+             }
+            ],
+            "default": "0"
+           },
+           "group": {
+            "enum": [
+             "p2p_orders",
+             "p2p_ledger",
+             "interest",
+             "binance_pay",
+             "card",
+             "remittance",
+             "deposit_withdraw",
+             "other",
+             "internal",
+             "income",
+             "expense",
+             "bank_expense",
+             "bank_fee",
+             "bank_income",
+             "wallet_topup",
+             "wallet_send"
+            ],
+            "type": "string"
+           },
+           "import_key": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+           },
+           "kind": {
+            "enum": [
+             "income",
+             "expense",
+             "transfer"
+            ],
+            "type": "string"
+           },
+           "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+           },
+           "line": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "type": "integer"
+           },
+           "occurred_at": {
+            "format": "date-time",
+            "type": "string"
+           },
+           "occurred_on": {
+            "format": "date",
+            "type": "string"
+           },
+           "reference": {
+            "anyOf": [
+             {
+              "maxLength": 80,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "wallet_id": {
+            "anyOf": [
+             {
+              "format": "uuid",
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
+           }
+          },
+          "required": [
+           "line",
+           "kind",
+           "group",
+           "occurred_at",
+           "occurred_on",
+           "label",
+           "category",
+           "import_key"
+          ],
+          "type": "object"
+         },
+         "maxItems": 500,
+         "minItems": 1,
+         "type": "array"
+        },
+        "source": {
+         "enum": [
+          "binance_c2c",
+          "binance_ledger",
+          "generic",
+          "bdv_statement",
+          "zinli_statement"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "source",
+        "rows"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    "required": true
+   },
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "added": {
+          "type": "integer"
+         },
+         "already_known": {
+          "type": "integer"
+         },
+         "batch_id": {
+          "anyOf": [
+           {
+            "format": "uuid",
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "tray": {
+          "properties": {
+           "batches": {
+            "items": {
+             "properties": {
+              "confirmed": {
+               "type": "integer"
+              },
+              "created_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "id": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "pending": {
+               "type": "integer"
+              },
+              "source": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "created_at",
+              "pending",
+              "confirmed"
+             ],
+             "type": "object"
+            },
+            "type": "array"
+           },
+           "items": {
+            "items": {
+             "properties": {
+              "amount": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "answered": {
+               "type": "boolean"
+              },
+              "batch_id": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "category": {
+               "type": "string"
+              },
+              "counter_amount": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "counter_wallet_id": {
+               "anyOf": [
+                {
+                 "format": "uuid",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "detail": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "fee": {
+               "type": "string"
+              },
+              "group": {
+               "type": "string"
+              },
+              "id": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "kind": {
+               "type": "string"
+              },
+              "label": {
+               "type": "string"
+              },
+              "line": {
+               "type": "integer"
+              },
+              "matched_item_id": {
+               "anyOf": [
+                {
+                 "format": "uuid",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "occurred_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "occurred_on": {
+               "format": "date",
+               "type": "string"
+              },
+              "original_kind": {
+               "type": "string"
+              },
+              "question_key": {
+               "type": "string"
+              },
+              "reason": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "source": {
+               "type": "string"
+              },
+              "status": {
+               "type": "string"
+              },
+              "wallet_id": {
+               "anyOf": [
+                {
+                 "format": "uuid",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "required": [
+              "id",
+              "batch_id",
+              "source",
+              "line",
+              "group",
+              "original_kind",
+              "kind",
+              "status",
+              "reason",
+              "matched_item_id",
+              "wallet_id",
+              "counter_wallet_id",
+              "amount",
+              "counter_amount",
+              "fee",
+              "occurred_at",
+              "occurred_on",
+              "label",
+              "detail",
+              "category",
+              "answered",
+              "question_key"
+             ],
+             "type": "object"
+            },
+            "type": "array"
+           }
+          },
+          "required": [
+           "items",
+           "batches"
+          ],
+          "type": "object"
+         }
+        },
+        "required": [
+         "batch_id",
+         "added",
+         "already_known",
+         "tray"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "422": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "detail": {
+          "items": {
+           "properties": {
+            "loc": {
+             "items": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             "type": "array"
+            },
+            "msg": {
+             "type": "string"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "loc",
+            "msg",
+            "type"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
+ "/api/imports/batches/{batch_id}": {
+  "delete": {
+   "parameters": [
+    {
+     "in": "path",
+     "name": "batch_id",
+     "required": true,
+     "schema": {
+      "format": "uuid",
+      "type": "string"
+     }
+    }
+   ],
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "batches": {
+          "items": {
+           "properties": {
+            "confirmed": {
+             "type": "integer"
+            },
+            "created_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "pending": {
+             "type": "integer"
+            },
+            "source": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "source",
+            "created_at",
+            "pending",
+            "confirmed"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "items": {
+          "items": {
+           "properties": {
+            "amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "answered": {
+             "type": "boolean"
+            },
+            "batch_id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "category": {
+             "type": "string"
+            },
+            "counter_amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "counter_wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "detail": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "fee": {
+             "type": "string"
+            },
+            "group": {
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "line": {
+             "type": "integer"
+            },
+            "matched_item_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "occurred_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "occurred_on": {
+             "format": "date",
+             "type": "string"
+            },
+            "original_kind": {
+             "type": "string"
+            },
+            "question_key": {
+             "type": "string"
+            },
+            "reason": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "source": {
+             "type": "string"
+            },
+            "status": {
+             "type": "string"
+            },
+            "wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "id",
+            "batch_id",
+            "source",
+            "line",
+            "group",
+            "original_kind",
+            "kind",
+            "status",
+            "reason",
+            "matched_item_id",
+            "wallet_id",
+            "counter_wallet_id",
+            "amount",
+            "counter_amount",
+            "fee",
+            "occurred_at",
+            "occurred_on",
+            "label",
+            "detail",
+            "category",
+            "answered",
+            "question_key"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "items",
+         "batches"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "422": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "detail": {
+          "items": {
+           "properties": {
+            "loc": {
+             "items": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             "type": "array"
+            },
+            "msg": {
+             "type": "string"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "loc",
+            "msg",
+            "type"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
+ "/api/imports/batches/{batch_id}/undo": {
+  "post": {
+   "parameters": [
+    {
+     "in": "path",
+     "name": "batch_id",
+     "required": true,
+     "schema": {
+      "format": "uuid",
+      "type": "string"
+     }
+    }
+   ],
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "batches": {
+          "items": {
+           "properties": {
+            "confirmed": {
+             "type": "integer"
+            },
+            "created_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "pending": {
+             "type": "integer"
+            },
+            "source": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "source",
+            "created_at",
+            "pending",
+            "confirmed"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "items": {
+          "items": {
+           "properties": {
+            "amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "answered": {
+             "type": "boolean"
+            },
+            "batch_id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "category": {
+             "type": "string"
+            },
+            "counter_amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "counter_wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "detail": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "fee": {
+             "type": "string"
+            },
+            "group": {
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "line": {
+             "type": "integer"
+            },
+            "matched_item_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "occurred_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "occurred_on": {
+             "format": "date",
+             "type": "string"
+            },
+            "original_kind": {
+             "type": "string"
+            },
+            "question_key": {
+             "type": "string"
+            },
+            "reason": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "source": {
+             "type": "string"
+            },
+            "status": {
+             "type": "string"
+            },
+            "wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "id",
+            "batch_id",
+            "source",
+            "line",
+            "group",
+            "original_kind",
+            "kind",
+            "status",
+            "reason",
+            "matched_item_id",
+            "wallet_id",
+            "counter_wallet_id",
+            "amount",
+            "counter_amount",
+            "fee",
+            "occurred_at",
+            "occurred_on",
+            "label",
+            "detail",
+            "category",
+            "answered",
+            "question_key"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "items",
+         "batches"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "422": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "detail": {
+          "items": {
+           "properties": {
+            "loc": {
+             "items": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             "type": "array"
+            },
+            "msg": {
+             "type": "string"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "loc",
+            "msg",
+            "type"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
+ "/api/imports/confirm": {
+  "post": {
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "confirmed": {
+          "type": "integer"
+         },
+         "remaining": {
+          "type": "integer"
+         },
+         "tray": {
+          "properties": {
+           "batches": {
+            "items": {
+             "properties": {
+              "confirmed": {
+               "type": "integer"
+              },
+              "created_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "id": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "pending": {
+               "type": "integer"
+              },
+              "source": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "created_at",
+              "pending",
+              "confirmed"
+             ],
+             "type": "object"
+            },
+            "type": "array"
+           },
+           "items": {
+            "items": {
+             "properties": {
+              "amount": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "answered": {
+               "type": "boolean"
+              },
+              "batch_id": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "category": {
+               "type": "string"
+              },
+              "counter_amount": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "counter_wallet_id": {
+               "anyOf": [
+                {
+                 "format": "uuid",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "detail": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "fee": {
+               "type": "string"
+              },
+              "group": {
+               "type": "string"
+              },
+              "id": {
+               "format": "uuid",
+               "type": "string"
+              },
+              "kind": {
+               "type": "string"
+              },
+              "label": {
+               "type": "string"
+              },
+              "line": {
+               "type": "integer"
+              },
+              "matched_item_id": {
+               "anyOf": [
+                {
+                 "format": "uuid",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "occurred_at": {
+               "format": "date-time",
+               "type": "string"
+              },
+              "occurred_on": {
+               "format": "date",
+               "type": "string"
+              },
+              "original_kind": {
+               "type": "string"
+              },
+              "question_key": {
+               "type": "string"
+              },
+              "reason": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              },
+              "source": {
+               "type": "string"
+              },
+              "status": {
+               "type": "string"
+              },
+              "wallet_id": {
+               "anyOf": [
+                {
+                 "format": "uuid",
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "required": [
+              "id",
+              "batch_id",
+              "source",
+              "line",
+              "group",
+              "original_kind",
+              "kind",
+              "status",
+              "reason",
+              "matched_item_id",
+              "wallet_id",
+              "counter_wallet_id",
+              "amount",
+              "counter_amount",
+              "fee",
+              "occurred_at",
+              "occurred_on",
+              "label",
+              "detail",
+              "category",
+              "answered",
+              "question_key"
+             ],
+             "type": "object"
+            },
+            "type": "array"
+           }
+          },
+          "required": [
+           "items",
+           "batches"
+          ],
+          "type": "object"
+         }
+        },
+        "required": [
+         "confirmed",
+         "remaining",
+         "tray"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
+ "/api/imports/items/answer": {
+  "post": {
+   "requestBody": {
+    "content": {
+     "application/json": {
+      "schema": {
+       "additionalProperties": false,
+       "properties": {
+        "action": {
+         "enum": [
+          "keep",
+          "complete",
+          "ignore",
+          "income",
+          "expense",
+          "transfer",
+          "later"
+         ],
+         "type": "string"
+        },
+        "amount": {
+         "anyOf": [
+          {
+           "exclusiveMinimum": 0.0,
+           "maximum": 1000000000000.0,
+           "type": "number"
+          },
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "category": {
+         "anyOf": [
+          {
+           "maxLength": 80,
+           "minLength": 1,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "ids": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "maxItems": 1000,
+         "minItems": 1,
+         "type": "array"
+        },
+        "remember": {
+         "default": false,
+         "type": "boolean"
+        },
+        "wallet_id": {
+         "anyOf": [
+          {
+           "format": "uuid",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "ids",
+        "action"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    "required": true
+   },
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "batches": {
+          "items": {
+           "properties": {
+            "confirmed": {
+             "type": "integer"
+            },
+            "created_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "pending": {
+             "type": "integer"
+            },
+            "source": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "source",
+            "created_at",
+            "pending",
+            "confirmed"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "items": {
+          "items": {
+           "properties": {
+            "amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "answered": {
+             "type": "boolean"
+            },
+            "batch_id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "category": {
+             "type": "string"
+            },
+            "counter_amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "counter_wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "detail": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "fee": {
+             "type": "string"
+            },
+            "group": {
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "line": {
+             "type": "integer"
+            },
+            "matched_item_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "occurred_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "occurred_on": {
+             "format": "date",
+             "type": "string"
+            },
+            "original_kind": {
+             "type": "string"
+            },
+            "question_key": {
+             "type": "string"
+            },
+            "reason": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "source": {
+             "type": "string"
+            },
+            "status": {
+             "type": "string"
+            },
+            "wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "id",
+            "batch_id",
+            "source",
+            "line",
+            "group",
+            "original_kind",
+            "kind",
+            "status",
+            "reason",
+            "matched_item_id",
+            "wallet_id",
+            "counter_wallet_id",
+            "amount",
+            "counter_amount",
+            "fee",
+            "occurred_at",
+            "occurred_on",
+            "label",
+            "detail",
+            "category",
+            "answered",
+            "question_key"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "items",
+         "batches"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "422": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "detail": {
+          "items": {
+           "properties": {
+            "loc": {
+             "items": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             "type": "array"
+            },
+            "msg": {
+             "type": "string"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "loc",
+            "msg",
+            "type"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
+ "/api/imports/rules": {
+  "get": {
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "items": {
+         "properties": {
+          "action": {
+           "type": "string"
+          },
+          "category": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "pattern": {
+           "type": "string"
+          },
+          "source": {
+           "type": "string"
+          },
+          "wallet_id": {
+           "anyOf": [
+            {
+             "format": "uuid",
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "id",
+          "source",
+          "kind",
+          "pattern",
+          "action",
+          "wallet_id",
+          "category"
+         ],
+         "type": "object"
+        },
+        "type": "array"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
+ "/api/imports/rules/{rule_id}": {
+  "delete": {
+   "parameters": [
+    {
+     "in": "path",
+     "name": "rule_id",
+     "required": true,
+     "schema": {
+      "format": "uuid",
+      "type": "string"
+     }
+    }
+   ],
+   "responses": {
+    "204": {},
+    "422": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "detail": {
+          "items": {
+           "properties": {
+            "loc": {
+             "items": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             "type": "array"
+            },
+            "msg": {
+             "type": "string"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "loc",
+            "msg",
+            "type"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
+ "/api/imports/settings": {
+  "get": {
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "match_days": {
+          "type": "integer"
+         },
+         "since_date": {
+          "anyOf": [
+           {
+            "format": "date",
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "skip_groups": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "since_date",
+         "match_days",
+         "skip_groups"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  },
+  "put": {
+   "requestBody": {
+    "content": {
+     "application/json": {
+      "schema": {
+       "additionalProperties": false,
+       "properties": {
+        "match_days": {
+         "default": 1,
+         "maximum": 3.0,
+         "minimum": 0.0,
+         "type": "integer"
+        },
+        "since_date": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "skip_groups": {
+         "items": {
+          "enum": [
+           "interest",
+           "binance_pay",
+           "card",
+           "bank_fee"
+          ],
+          "type": "string"
+         },
+         "maxItems": 10,
+         "type": "array"
+        }
+       },
+       "type": "object"
+      }
+     }
+    },
+    "required": true
+   },
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "batches": {
+          "items": {
+           "properties": {
+            "confirmed": {
+             "type": "integer"
+            },
+            "created_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "pending": {
+             "type": "integer"
+            },
+            "source": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "source",
+            "created_at",
+            "pending",
+            "confirmed"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "items": {
+          "items": {
+           "properties": {
+            "amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "answered": {
+             "type": "boolean"
+            },
+            "batch_id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "category": {
+             "type": "string"
+            },
+            "counter_amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "counter_wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "detail": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "fee": {
+             "type": "string"
+            },
+            "group": {
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "line": {
+             "type": "integer"
+            },
+            "matched_item_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "occurred_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "occurred_on": {
+             "format": "date",
+             "type": "string"
+            },
+            "original_kind": {
+             "type": "string"
+            },
+            "question_key": {
+             "type": "string"
+            },
+            "reason": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "source": {
+             "type": "string"
+            },
+            "status": {
+             "type": "string"
+            },
+            "wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "id",
+            "batch_id",
+            "source",
+            "line",
+            "group",
+            "original_kind",
+            "kind",
+            "status",
+            "reason",
+            "matched_item_id",
+            "wallet_id",
+            "counter_wallet_id",
+            "amount",
+            "counter_amount",
+            "fee",
+            "occurred_at",
+            "occurred_on",
+            "label",
+            "detail",
+            "category",
+            "answered",
+            "question_key"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "items",
+         "batches"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    },
+    "422": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "detail": {
+          "items": {
+           "properties": {
+            "loc": {
+             "items": {
+              "anyOf": [
+               {
+                "type": "string"
+               },
+               {
+                "type": "integer"
+               }
+              ]
+             },
+             "type": "array"
+            },
+            "msg": {
+             "type": "string"
+            },
+            "type": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "loc",
+            "msg",
+            "type"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
+ "/api/imports/tray": {
+  "get": {
+   "responses": {
+    "200": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "batches": {
+          "items": {
+           "properties": {
+            "confirmed": {
+             "type": "integer"
+            },
+            "created_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "pending": {
+             "type": "integer"
+            },
+            "source": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "id",
+            "source",
+            "created_at",
+            "pending",
+            "confirmed"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         "items": {
+          "items": {
+           "properties": {
+            "amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "answered": {
+             "type": "boolean"
+            },
+            "batch_id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "category": {
+             "type": "string"
+            },
+            "counter_amount": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "counter_wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "detail": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "fee": {
+             "type": "string"
+            },
+            "group": {
+             "type": "string"
+            },
+            "id": {
+             "format": "uuid",
+             "type": "string"
+            },
+            "kind": {
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "line": {
+             "type": "integer"
+            },
+            "matched_item_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "occurred_at": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "occurred_on": {
+             "format": "date",
+             "type": "string"
+            },
+            "original_kind": {
+             "type": "string"
+            },
+            "question_key": {
+             "type": "string"
+            },
+            "reason": {
+             "anyOf": [
+              {
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "source": {
+             "type": "string"
+            },
+            "status": {
+             "type": "string"
+            },
+            "wallet_id": {
+             "anyOf": [
+              {
+               "format": "uuid",
+               "type": "string"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "id",
+            "batch_id",
+            "source",
+            "line",
+            "group",
+            "original_kind",
+            "kind",
+            "status",
+            "reason",
+            "matched_item_id",
+            "wallet_id",
+            "counter_wallet_id",
+            "amount",
+            "counter_amount",
+            "fee",
+            "occurred_at",
+            "occurred_on",
+            "label",
+            "detail",
+            "category",
+            "answered",
+            "question_key"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         }
+        },
+        "required": [
+         "items",
+         "batches"
+        ],
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "security": [
+    {
+     "HTTPBearer": []
+    }
+   ]
+  }
+ },
  "/api/receipt-scanner": {
   "post": {
    "requestBody": {
@@ -6182,6 +8637,16 @@
             }
            ]
           },
+          "external_reference": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
           "id": {
            "format": "uuid",
            "type": "string"
@@ -6245,6 +8710,7 @@
           "occurred_at",
           "source",
           "transfer_id",
+          "external_reference",
           "created_at"
          ],
          "type": "object"
@@ -6326,6 +8792,17 @@
          "minLength": 1,
          "type": "string"
         },
+        "external_reference": {
+         "anyOf": [
+          {
+           "maxLength": 80,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
         "import_key": {
          "anyOf": [
           {
@@ -6404,6 +8881,16 @@
            }
           ]
          },
+         "external_reference": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "id": {
           "format": "uuid",
           "type": "string"
@@ -6467,6 +8954,7 @@
          "occurred_at",
          "source",
          "transfer_id",
+         "external_reference",
          "created_at"
         ],
         "type": "object"
@@ -6550,6 +9038,17 @@
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
+           },
+           "external_reference": {
+            "anyOf": [
+             {
+              "maxLength": 80,
+              "type": "string"
+             },
+             {
+              "type": "null"
+             }
+            ]
            },
            "import_key": {
             "anyOf": [
@@ -6640,6 +9139,16 @@
             }
            ]
           },
+          "external_reference": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
           "id": {
            "format": "uuid",
            "type": "string"
@@ -6703,6 +9212,7 @@
           "occurred_at",
           "source",
           "transfer_id",
+          "external_reference",
           "created_at"
          ],
          "type": "object"
@@ -7052,6 +9562,7 @@
            "parsed_description": {
             "anyOf": [
              {
+              "maxLength": 2000,
               "type": "string"
              },
              {
@@ -7062,6 +9573,7 @@
            "raw_input": {
             "anyOf": [
              {
+              "maxLength": 2000,
               "type": "string"
              },
              {
@@ -7410,6 +9922,7 @@
         "parsed_description": {
          "anyOf": [
           {
+           "maxLength": 2000,
            "type": "string"
           },
           {
@@ -7706,6 +10219,7 @@
         "final_description": {
          "anyOf": [
           {
+           "maxLength": 2000,
            "type": "string"
           },
           {
@@ -7765,6 +10279,16 @@
           "type": "string"
          },
          "currency": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "external_reference": {
           "anyOf": [
            {
             "type": "string"
@@ -7837,6 +10361,7 @@
          "occurred_at",
          "source",
          "transfer_id",
+         "external_reference",
          "created_at"
         ],
         "type": "object"
@@ -8389,6 +10914,48 @@
          },
          "maxItems": 300,
          "type": "array"
+        },
+        "movements": {
+         "items": {
+          "properties": {
+           "amount": {
+            "anyOf": [
+             {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+             },
+             {
+              "type": "string"
+             }
+            ]
+           },
+           "id": {
+            "maxLength": 100,
+            "type": "string"
+           },
+           "reference": {
+            "maxLength": 80,
+            "minLength": 4,
+            "type": "string"
+           },
+           "type": {
+            "enum": [
+             "income",
+             "expense"
+            ],
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "reference",
+           "type",
+           "amount"
+          ],
+          "type": "object"
+         },
+         "maxItems": 300,
+         "type": "array"
         }
        },
        "required": [
@@ -8407,6 +10974,13 @@
        "schema": {
         "properties": {
          "duplicates": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "same_reference": {
+          "default": [],
           "items": {
            "type": "string"
           },
@@ -8625,6 +11199,16 @@
            }
           ]
          },
+         "external_reference": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
          "id": {
           "format": "uuid",
           "type": "string"
@@ -8688,6 +11272,7 @@
          "occurred_at",
          "source",
          "transfer_id",
+         "external_reference",
          "created_at"
         ],
         "type": "object"
@@ -9212,6 +11797,28 @@
          "anyOf": [
           {
            "format": "date-time",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "reference_in": {
+         "anyOf": [
+          {
+           "maxLength": 80,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "reference_out": {
+         "anyOf": [
+          {
+           "maxLength": 80,
            "type": "string"
           },
           {

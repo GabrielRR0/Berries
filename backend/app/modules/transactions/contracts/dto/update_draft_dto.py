@@ -11,7 +11,7 @@ class UpdateDraftDto(BaseModel):
     parsed_amount: Decimal | None = Field(default=None, gt=0)
     parsed_currency: str | None = Field(default=None, max_length=10)
     parsed_category: str | None = Field(default=None, max_length=80)
-    parsed_description: str | None = None
+    parsed_description: str | None = Field(default=None, max_length=2000)
     suggested_wallet_id: uuid.UUID | None = None
     txn_type: Literal["income", "expense"] | None = None
     occurred_at: datetime | None = None

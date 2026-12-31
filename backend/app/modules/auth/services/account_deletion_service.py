@@ -9,6 +9,7 @@ from app.modules.debts import DebtPayment
 from app.modules.debts import Installment
 from app.modules.goals import GoalCheckIn
 from app.modules.goals import Goal
+from app.modules.imports import delete_imports_of_user
 from app.modules.categories import Category
 from app.modules.categories import HiddenCategory
 from app.modules.transactions import TransactionDraft
@@ -40,6 +41,8 @@ def delete_own_account(db: Session, user: User) -> None:
     if goal_ids:
         db.execute(delete(GoalCheckIn).where(GoalCheckIn.goal_id.in_(goal_ids)))
     db.execute(delete(Goal).where(Goal.user_id == user.id))
+
+    delete_imports_of_user(db, user.id)
 
     # Transaction/TransactionDraft antes que Wallet - referencian wallet_id.
     db.execute(delete(Transaction).where(Transaction.user_id == user.id))

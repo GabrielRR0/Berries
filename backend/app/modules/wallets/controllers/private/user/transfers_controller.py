@@ -22,6 +22,8 @@ async def transfer(payload: CreateTransferDto, db: DbSession, user: CurrentUser)
         occurred_at=payload.occurred_at,
         import_key=payload.import_key,
         note=payload.note,
+        reference_out=payload.reference_out,
+        reference_in=payload.reference_in,
     )
     return TransferResource(
         from_wallet=WalletResource.model_validate(from_wallet),

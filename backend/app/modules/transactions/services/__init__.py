@@ -17,6 +17,7 @@ from app.modules.transactions.services.ledger.transaction_create import (
 from app.modules.transactions.services.ledger.transaction_delete import delete_transaction
 from app.modules.transactions.services.ledger.transaction_read import (
     check_duplicates,
+    find_by_reference,
     find_existing_import_keys,
     list_transactions_for_user,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "create_transactions_bulk",
     "delete_transaction",
     "discard_draft",
+    "find_by_reference",
     "find_existing_import_keys",
     "get_draft_owned_by_user",
     "list_drafts_for_user",

@@ -56,3 +56,6 @@ imagenesdeprueba
 
 # --- Archivos reales de prueba (datos personales y financieros): NUNCA subir ---
 archivosdeprueba/
+
+# Lector aislado de importaciones: se genera con `npm run sandbox`.
+frontend/public/import-sandbox.html

@@ -46,6 +46,7 @@ def confirm_draft(
             occurred_at=resolved_occurred_at,
             source=draft.source,
             commit=False,
+            external_reference=draft.reference,
         )
         if fee is not None and fee > 0:
             create_transaction(
@@ -59,6 +60,7 @@ def confirm_draft(
                 occurred_at=resolved_occurred_at,
                 source=draft.source,
                 commit=False,
+                external_reference=draft.reference,
             )
         draft.status = "confirmed"
         db.commit()
@@ -106,6 +108,8 @@ def confirm_draft_as_transfer(
         fee=fee,
         converted_amount=draft.parsed_amount,
         occurred_at=occurred_at or draft.occurred_at,
+        reference_out=draft.reference,
+        reference_in=draft.reference,
     )
     draft.status = "confirmed"
     db.commit()

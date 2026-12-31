@@ -95,9 +95,9 @@
   opacity: 0.9;
 }
 
-/* Telefonos muy angostos (<360px): "Nuevo movimiento" ocupa su propia fila y
-   los tres accesos se reparten el ancho. */
-@media (max-width: 359px) {
+/* Telefonos (<480px): con cuatro accesos no caben al lado de "Nuevo movimiento", que ocupa su
+   propia fila; los accesos se reparten el ancho. */
+@media (max-width: 479px) {
   .capture-row {
     flex-wrap: wrap;
   }

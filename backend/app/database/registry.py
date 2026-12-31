@@ -7,5 +7,6 @@ from app.modules.categories import Category, HiddenCategory  # noqa: F401
 from app.modules.currency import Currency, ExchangeRate  # noqa: F401
 from app.modules.debts import Debt, DebtPayment, Installment  # noqa: F401
 from app.modules.goals import Goal, GoalCheckIn  # noqa: F401
+from app.modules.imports import BankRequest, ImportBatch, ImportItem, ImportRule, ImportSettings  # noqa: F401
 from app.modules.transactions import Transaction, TransactionDraft  # noqa: F401
 from app.modules.wallets import Wallet  # noqa: F401

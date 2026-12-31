@@ -24,6 +24,8 @@ export interface TransferParams {
   // Solo para transferencias que vienen de una captura: hash para detectar que ya se
   // registraron, y una nota (ej. la orden P2P y la contraparte) que se agrega a la descripcion.
   importKey?: string
+  referenceOut?: string
+  referenceIn?: string
   note?: string
 }
 

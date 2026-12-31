@@ -291,7 +291,12 @@ def test_comparison_average_only_uses_months_since_registration(db):
     assert result.previous_total == Decimal("60")
 
 
-def test_transactions_dated_before_registration_are_left_out_of_every_analysis(db):
+def test_transactions_dated_before_registration_are_left_out_of_every_analysis(db, monkeypatch):
+    # La tendencia termina en el mes actual: se fija en el de TODAY para no depender del reloj.
+    monkeypatch.setattr(
+        "app.modules.analytics.services.category_breakdown.resolve_month",
+        lambda month: month or TODAY.strftime("%Y-%m"),
+    )
     user = _user(db)
     wallet = create_wallet(db, user.id, "Cash", "USD")
     _spend(db, user, wallet, "500", "Viejo", _dt(2026, 10, 20))

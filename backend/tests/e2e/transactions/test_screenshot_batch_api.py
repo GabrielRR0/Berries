@@ -266,7 +266,7 @@ def test_duplicates_endpoint_finds_movements_registered_with_the_same_key(client
     )
 
     assert response.status_code == 200
-    assert response.json() == {"duplicates": [key]}
+    assert response.json() == {"duplicates": [key], "same_reference": []}
 
 
 def test_duplicate_keys_do_not_leak_between_users(client, db):
@@ -283,7 +283,7 @@ def test_duplicate_keys_do_not_leak_between_users(client, db):
 
     response = client.post("/api/transactions/duplicates", json={"keys": [key]}, headers=_headers(other_token))
 
-    assert response.json() == {"duplicates": []}
+    assert response.json() == {"duplicates": [], "same_reference": []}
 
 
 def test_import_key_is_stored_sealed_not_in_plain_text(client, db):
@@ -334,7 +334,7 @@ def test_transfer_with_import_key_and_note_is_detected_as_duplicate_and_keeps_th
         "Transferencia desde Binance · Orden P2P 20000000000000000001 · Nelasurej",
     ]
     duplicates = client.post("/api/transactions/duplicates", json={"keys": [key]}, headers=_headers(token))
-    assert duplicates.json() == {"duplicates": [key]}
+    assert duplicates.json() == {"duplicates": [key], "same_reference": []}
 
 
 def test_transfer_with_an_already_registered_import_key_is_rejected_and_moves_nothing(client, db):
@@ -401,3 +401,22 @@ def test_bulk_with_the_same_import_key_twice_is_rejected_and_creates_nothing(cli
 
     assert response.status_code == 409
     assert _balance(db, bs["id"]) == Decimal("0")
+
+
+def test_duplicates_endpoint_finds_a_movement_by_its_operation_number(client):
+    token = _register(client)
+    wallet = _wallet(client, token, "BDV", "VEF")
+    created = client.post(
+        "/api/transactions",
+        json={"wallet_id": wallet["id"], "type": "income", "amount": "1000", "category": "Otros", "external_reference": "004512"},
+        headers=_headers(token),
+    )
+    assert created.json()["external_reference"] == "004512"
+
+    movement = {"reference": "004512", "type": "income", "amount": "1000"}
+    movements = [{**movement, "id": "same"}, {**movement, "id": "other-amount", "amount": "900"}]
+    response = client.post(
+        "/api/transactions/duplicates", json={"keys": [], "movements": movements}, headers=_headers(token)
+    )
+
+    assert response.json()["same_reference"] == ["same"]

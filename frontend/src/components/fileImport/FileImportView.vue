@@ -1,207 +1,182 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFadeTransition } from '../../animation/useFadeTransition'
-import { vPress } from '../../animation/vPress'
+import { useExampleTray } from '../../composables/fileImport/useExampleTray'
+import { useBankRequests } from '../../composables/fileImport/useBankRequests'
 import { useFileImport } from '../../composables/fileImport/useFileImport'
+import { useImportFlow } from '../../composables/fileImport/useImportFlow'
+import { changeMessage } from '../../composables/fileImport/useImportOptions'
+import { useImportTray } from '../../composables/fileImport/useImportTray'
+import type { Tray } from '../../services/imports/interfaces/imports.interface'
+import { useOfflineQueueStore } from '../../stores/offlineQueue.store'
+import { useToast } from '../../composables/toast/useToast'
 import { useWalletsStore } from '../../stores/wallets.store'
-import { currencyName, isoDateLabel, money, movementTotalLines } from '../../utils/fileImport/formatImport'
 import PageShell from '../layout/PageShell.vue'
 import SectionHeader from '../layout/SectionHeader.vue'
-import BaseButton from '../ui/BaseButton.vue'
 import BottomSheet from '../ui/BottomSheet.vue'
-import LoadingIndicator from '../ui/LoadingIndicator.vue'
-import ImportDropzone from './ImportDropzone.vue'
-import ImportPreview from './ImportPreview.vue'
-import ImportResult from './ImportResult.vue'
-import { needsGroupToggles } from '../../utils/fileImport/importGroups'
-import { useImportLeaveGuard } from '../../composables/fileImport/useImportLeaveGuard'
-import ImportGroupToggles from './ImportGroupToggles.vue'
-import ImportWalletPicker from './ImportWalletPicker.vue'
+import BankRequestSheet from './bankRequest/BankRequestSheet.vue'
+import SettingsSheet from './settings/SettingsSheet.vue'
+import BankStep from './steps/bank/BankStep.vue'
+import TrayStep from './steps/tray/TrayStep.vue'
+import UploadStep from './steps/upload/UploadStep.vue'
+import WalletStep from './steps/wallet/WalletStep.vue'
 
-// Pantalla "/movimientos/importar": importar movimientos y transferencias desde un .xlsx o .csv.
-// Pasos en la misma pantalla: elegir archivo -> revisar (billeteras + vista previa) -> resultado.
+// ENTRADA de "/movimientos/importar", un paso a la vez:
+// banco -> billeteras -> archivo -> bandeja (revisar y guardar).
 const router = useRouter()
 const walletsStore = useWalletsStore()
 const importer = useFileImport()
+const flow = useImportFlow()
+const tray = useImportTray()
+const { showToast } = useToast()
 const fade = useFadeTransition()
-const movementTotals = computed(() => movementTotalLines(importer.summary.value))
+const showHelp = ref(false)
+const showSettings = ref(false)
+const showBankRequest = ref(false)
+const banks = useBankRequests()
+// De lo ultimo subido: lo que no cuadra con el banco.
+const problems = ref<string[]>([])
+
+// El ejemplo se crea de nuevo cada vez: siempre empieza igual.
+const example = shallowRef<ReturnType<typeof useExampleTray> | null>(null)
+const step = computed(() => (example.value ? 'example' : flow.stage.value))
+const STEP_NUMBER = { bank: 1, wallet: 2, upload: 3, tray: 4, example: 4 } as const
 
 onMounted(() => {
   walletsStore.fetchWallets().catch(() => {})
+  // Primero lo que quedo sin enviar por falta de conexion, despues la bandeja.
+  useOfflineQueueStore().syncAll().catch(() => {}).finally(tray.load)
+  banks.load()
 })
-onBeforeUnmount(importer.cancel)
-const leaveGuard = useImportLeaveGuard(() => importer.phase.value === 'importing')
-// El resultado (y la vuelta a elegir archivo) empiezan arriba, no donde quedo el boton de importar.
-watch(importer.phase, (phase) => {
-  if (phase === 'done' || phase === 'idle') window.scrollTo({ top: 0 })
-})
+watch(step, () => window.scrollTo({ top: 0 }))
 
-function goBack() {
-  if (importer.phase.value === 'ready') importer.reset()
-  else router.push({ name: 'movimientos' })
+// Uno detras de otro: el cruce se recalcula con cada uno y el orden no cambia el resultado.
+// Devuelve cuantos movimientos nuevos entraron, o null si ese archivo no llego.
+async function uploadOne(file: File): Promise<number | null> {
+  const sent = await importer.loadFile(file)
+  if (importer.unknownBank.value) showBankRequest.value = true
+  if (!sent) return null
+  problems.value = [...problems.value, ...sent.problems]
+  tray.receive(sent.tray)
+  if (!flow.bank.value?.profiles.includes(sent.profile)) {
+    showToast(`${importer.fileName.value} no parece de ${flow.bank.value?.name}. Revisa que sea el correcto.`, 'info')
+  }
+  return sent.added
 }
 
-function finish() {
-  router.push({ name: 'movimientos' })
+async function upload(files: File[]) {
+  problems.value = []
+  const added: number[] = []
+  for (const file of files) {
+    const count = await uploadOne(file)
+    if (count !== null) added.push(count)
+  }
+  if (added.length === 0) return
+  flow.toTray()
+  if (added.every((count) => count === 0)) showToast('Ahí no hay nada nuevo.', 'info')
+}
+
+// Cambiar una opcion recalcula lo pendiente: se dice que cambio.
+function applySettings(next: Tray) {
+  const before = tray.ready.value.length
+  tray.receive(next)
+  showToast(changeMessage(before, tray.ready.value.length), 'success')
+}
+
+function goBack() {
+  if (example.value) example.value = null
+  else if (!flow.back()) router.push({ name: 'movimientos' })
 }
 </script>
 
 <template>
   <PageShell hide-tab-bar>
-    <SectionHeader title="Importar archivo" max-width="40rem" @back="goBack" />
+    <SectionHeader title="Importar" max-width="32rem" @back="goBack" @help="showHelp = true" />
 
     <div class="file-import">
+      <div class="file-import-progress" role="img" :aria-label="`Paso ${STEP_NUMBER[step]} de 4`">
+        <span v-for="number in 4" :key="number" :class="{ 'file-import-progress--done': number <= STEP_NUMBER[step] }" />
+      </div>
+
       <Transition :css="false" mode="out-in" @before-enter="fade.onBeforeEnter" @enter="fade.onEnter" @leave="fade.onLeave">
-        <div v-if="importer.phase.value === 'idle'" key="idle" class="file-import-step">
-          <p class="file-import-intro">
-            Sube el historial de Binance P2P o una planilla de gastos e ingresos. Antes de registrar nada verás qué se
-            importa y qué se salta.
-          </p>
-          <ImportDropzone @file="importer.loadFile" />
-        </div>
-
-        <div v-else-if="importer.phase.value === 'reading'" key="reading" class="file-import-step file-import-step--center">
-          <LoadingIndicator label="Leyendo el archivo…" />
-          <p class="file-import-muted">{{ importer.fileName.value }}</p>
-        </div>
-
-        <div
-          v-else-if="importer.phase.value === 'ready' || importer.phase.value === 'importing'"
-          key="ready"
-          class="file-import-step"
-        >
-          <section class="file-import-summary">
-            <p class="file-import-kind">{{ importer.parsed.value?.title }}</p>
-            <p class="file-import-file">{{ importer.fileName.value }}</p>
-            <p v-if="importer.summary.value.firstDate" class="file-import-muted">
-              Del {{ isoDateLabel(importer.summary.value.firstDate) }} al {{ isoDateLabel(importer.summary.value.lastDate) }}
-            </p>
-            <ul class="file-import-stats">
-              <li>
-                <strong>{{ importer.summary.value.toImport }}</strong><span>se importan</span>
-              </li>
-              <li>
-                <strong>{{ importer.summary.value.skipped }}</strong><span>se saltan</span>
-              </li>
-              <li>
-                <strong>{{ importer.summary.value.duplicates }}</strong><span>ya registradas o repetidas</span>
-              </li>
-            </ul>
-            <ul v-if="importer.summary.value.flows.length > 0" class="file-import-flows">
-              <li v-for="flow in importer.summary.value.flows" :key="`${flow.from}-${flow.to}`">
-                <span class="file-import-flow-title">
-                  {{ flow.count }} × {{ currencyName(flow.from) }} → {{ currencyName(flow.to) }}
-                </span>
-                <span>
-                  Sale {{ money(flow.sent + flow.fees, flow.from) }}<template v-if="flow.fees > 0"> (incluye {{ money(flow.fees, flow.from) }} de comisión)</template>,
-                  llega {{ money(flow.received, flow.to) }}
-                </span>
-                <span v-if="flow.averagePrice" class="file-import-muted">
-                  Precio promedio: {{ flow.averagePrice.toLocaleString('es', { maximumFractionDigits: 3 }) }}
-                  {{ currencyName(flow.from === 'USDT' ? flow.to : flow.from) }} por USDT
-                </span>
-              </li>
-            </ul>
-            <ul v-if="movementTotals.length > 0" class="file-import-flows">
-              <li v-for="total in movementTotals" :key="total.title">
-                <span class="file-import-flow-title">{{ total.title }}</span>
-                <span>{{ total.amounts }}</span>
-              </li>
-            </ul>
-            <p v-if="importer.summary.value.missingAmounts > 0" class="file-import-warning">
-              {{ importer.summary.value.missingAmounts }}
-              {{ importer.summary.value.missingAmounts === 1 ? 'orden P2P necesita' : 'órdenes P2P necesitan' }} el monto
-              en bolívares o dólares, que el estado de cuenta no trae: escríbelo en cada fila (filtro "Monto P2P") o importa
-              antes el historial de órdenes P2P de esas fechas, que sí lo trae.
-            </p>
-            <p v-if="importer.summary.value.notices > 0" class="file-import-warning">
-              {{ importer.summary.value.notices }} {{ importer.summary.value.notices === 1 ? 'fila pide' : 'filas piden' }}
-              revisión (filtro "Avisos"): se importan igual.
-            </p>
-            <p v-if="importer.summary.value.warnings > 0" class="file-import-warning">
-              {{ importer.summary.value.warnings }} {{ importer.summary.value.warnings === 1 ? 'fila no tendría' : 'filas no tendrían' }}
-              saldo suficiente según lo registrado en Berry. Se intentarán igual y, si fallan, se indicará al final.
-            </p>
-          </section>
-
-          <ImportGroupToggles
-            v-if="needsGroupToggles(importer.groups.value)"
-            :groups="importer.groups.value"
-            :disabled="importer.phase.value === 'importing'"
-            @toggle="importer.toggleGroup"
-          />
-
-          <ImportWalletPicker
-            v-if="importer.currencies.value.length > 0"
-            :currencies="importer.currencies.value"
-            :wallets="importer.wallets.value"
-            :choice="importer.choice.value"
-            :p2p-sides="importer.p2pSides.value"
-            :p2p-wallets="importer.p2pWallets.value"
-            :disabled="importer.phase.value === 'importing'"
-            @choose="importer.chooseWallet"
-            @choose-p2p="importer.chooseP2pWallet"
-          />
-
-          <ImportPreview
-            :planned="importer.planned.value"
-            :disabled="importer.phase.value === 'importing'"
-            @amount="importer.setManualAmount"
-          />
-
-          <div class="file-import-actions">
-            <p v-if="importer.phase.value === 'importing'" class="file-import-muted" aria-live="polite">
-              Importando {{ importer.progress.value.done }} de {{ importer.progress.value.total }}…
-              <template v-if="importer.throttled.value">
-                Pausa de unos segundos: Berry admite un número de envíos por minuto. Sigue sola.
-              </template>
-            </p>
-            <p v-else-if="importer.missingWallets.value.length > 0" class="file-import-muted">
-              Elige las billeteras que faltan para importar todas las filas.
-            </p>
-            <button
-              v-press="0.96"
-              type="button"
-              class="file-import-secondary"
-              :disabled="importer.phase.value === 'importing'"
-              @click="importer.reset"
-            >
-              Otro archivo
-            </button>
-            <button
-              v-press="0.96"
-              type="button"
-              class="file-import-primary"
-              :disabled="!importer.canImport.value"
-              @click="importer.runImport"
-            >
-              {{
-                importer.phase.value === 'importing'
-                  ? 'Importando…'
-                  : `Importar ${importer.summary.value.toImport} ${importer.summary.value.toImport === 1 ? 'fila' : 'filas'}`
-              }}
-            </button>
-          </div>
-        </div>
-
-        <div v-else-if="importer.outcome.value" key="done" class="file-import-step">
-          <ImportResult :outcome="importer.outcome.value" @again="importer.reset" @finish="finish" />
-        </div>
+        <BankStep
+          v-if="step === 'bank'"
+          key="bank"
+          :selected="flow.bank.value"
+          :pending="tray.pending.value"
+          :has-imports="tray.tray.value.batches.length > 0"
+          :new-banks="banks.available.value.map((request) => request.bankName)"
+          @request-bank="showBankRequest = true"
+          @settings="showSettings = true"
+          @choose="flow.chooseBank"
+          @review="flow.toTray"
+          @example="example = useExampleTray()"
+        />
+        <TrayStep
+          v-else-if="step === 'example' && example"
+          key="example"
+          example
+          :tray="example"
+          :wallets="example.wallets"
+          :problems="[]"
+          @finish="example = null"
+        />
+        <WalletStep
+          v-else-if="step === 'wallet' && flow.bank.value"
+          key="wallet"
+          :bank="flow.bank.value"
+          :wallets="importer.wallets.value"
+          :p2p-wallets="importer.p2pWallets.value"
+          :suggested-wallet="importer.suggestedWallet"
+          @choose="importer.chooseWallet"
+          @choose-p2p="importer.chooseP2pWallet"
+          @next="flow.toUpload"
+        />
+        <UploadStep
+          v-else-if="step === 'upload' && flow.bank.value"
+          key="upload"
+          :bank="flow.bank.value"
+          :reading="importer.reading.value"
+          :file-name="importer.fileName.value"
+          @files="upload"
+          @change-bank="flow.stage.value = 'bank'"
+        />
+        <TrayStep
+          v-else-if="step === 'tray'"
+          key="tray"
+          :tray="tray"
+          :wallets="importer.wallets.value"
+          :problems="problems"
+          @another="flow.stage.value = 'bank'"
+          @finish="router.push({ name: 'movimientos' })"
+          @settings="showSettings = true"
+        />
       </Transition>
     </div>
 
     <!-- Teleport: la transicion entre pantallas aplica transform a la pagina, y un ancestro con
-         transform vuelve relativo a el el position:fixed de la hoja (quedaba recortada y a medio
-         alto). Mismo patron que DebtCard.vue. -->
+         transform vuelve relativo a el el position:fixed de la hoja. -->
     <Teleport to="body">
-    <BottomSheet v-if="leaveGuard.pendingLeave.value" title="La importación sigue en curso" @close="leaveGuard.stay">
-      <p class="file-import-leave-text">Si sales ahora, las filas que faltan no se envían.</p>
-      <div class="file-import-leave-actions">
-        <BaseButton variant="secondary" @click="leaveGuard.leave">Salir igual</BaseButton>
-        <BaseButton @click="leaveGuard.stay">Seguir importando</BaseButton>
-      </div>
-    </BottomSheet>
+      <SettingsSheet
+        v-if="showSettings"
+        :wallets="importer.wallets.value"
+        @close="showSettings = false"
+        @saved="applySettings"
+      />
+      <BankRequestSheet
+        v-if="showBankRequest"
+        :requests="banks.requests.value"
+        :busy="banks.busy.value"
+        :unknown-file="importer.unknownBank.value"
+        :send="banks.send"
+        @close="showBankRequest = false"
+      />
+      <BottomSheet v-if="showHelp" title="Cómo funciona" @close="showHelp = false">
+        <p class="file-import-help">Traes los movimientos de tu banco desde un archivo, sin escribirlos uno por uno.</p>
+        <p class="file-import-help">Lo que subes queda pendiente hasta que toques «Guardar»: puedes salir y seguir otro día. Si vendes o compras USDT, sube Binance y tu banco: junto las dos partes para no contarlas dos veces.</p>
+        <p class="file-import-help">El archivo se lee en tu dispositivo: no se sube. Al servidor solo van los movimientos, cifrados.</p>
+      </BottomSheet>
     </Teleport>
   </PageShell>
 </template>
